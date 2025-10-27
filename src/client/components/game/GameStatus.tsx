@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { UnoGameState, Player, UnoColor } from '../../../shared/types/api';
+import { UnoGameState, Player } from '../../../shared/types/api';
 import { shouldShowUnoIndicator } from '../../../shared/utils/gameUtils';
 import { useTurnAnimations } from '../../hooks/useTurnAnimations';
 
@@ -135,8 +135,8 @@ export const GameStatus: React.FC<GameStatusProps> = ({
     
     // Animate turn change
     if (prevCurrentPlayerIndex !== currentPlayerIndex) {
-      const currentPlayerElement = playerRefs.current.get(currentPlayer.id);
-      if (currentPlayerElement) {
+      const currentPlayerElement = currentPlayer ? playerRefs.current.get(currentPlayer.id) : null;
+      if (currentPlayerElement && currentPlayer) {
         highlightPlayer(currentPlayerElement);
         showTurnIndicator(currentPlayerElement, currentPlayer.username);
       }
@@ -247,7 +247,7 @@ export const GameStatus: React.FC<GameStatusProps> = ({
             <div className="text-xs text-gray-500 dark:text-gray-400 mb-2">Direction</div>
             <div className="flex items-center justify-center space-x-2">
               <div 
-                ref={directionRef}
+                ref={directionRef as React.RefObject<HTMLDivElement>}
                 className={`transform transition-transform duration-300 ${
                   direction === 'counterclockwise' ? 'rotate-180' : ''
                 }`}

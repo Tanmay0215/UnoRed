@@ -98,7 +98,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
             
             <div className="flex flex-col items-center space-y-2">
               <DiscardPile 
-                topCard={topCard}
+                topCard={topCard || undefined}
                 currentColor={currentColor}
               />
               
