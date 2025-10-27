@@ -105,11 +105,15 @@ Be the first player to get rid of all your cards! When you have only one card le
 1. **View Your Cards**: Your hand is displayed in a responsive grid (mobile: horizontal scroll, desktop: grid layout)
 2. **Select a Card**: Click/tap any card in your hand - selected cards show an orange border and slight scale effect
 3. **Play a Card**: 
-   - Click "Play Card" button to play your selected card
+   - **Method 1**: Select a card and click "Play Card" button
+   - **Method 2**: Double-tap/double-click any playable card for instant play
    - Valid cards: Must match the color, number, or symbol of the top discard pile card
-   - Wild cards can be played anytime and let you choose the next color
-4. **Draw Cards**: If you can't or don't want to play, click "Draw Card" to draw from the deck
-5. **Call UNO**: When you play your second-to-last card, click the "UNO!" button that appears
+   - Wild cards can be played anytime and automatically open a color picker modal
+4. **Navigate Cards**: 
+   - **Desktop**: Use mouse wheel or arrow keys to scroll through cards
+   - **Mobile**: Swipe left/right to navigate through your hand smoothly
+5. **Draw Cards**: If you can't or don't want to play, click "Draw Card" to draw from the deck
+6. **Call UNO**: When you play your second-to-last card, click the "UNO!" button that appears
 
 **Turn Indicators:**
 - Your player area glows with an orange highlight when it's your turn
@@ -157,14 +161,22 @@ Be the first player to get rid of all your cards! When you have only one card le
 ### 📱 **Mobile-Optimized Experience**
 
 #### **Responsive Design**
-- **Mobile (320-767px)**: Horizontal scrolling card layout with touch-friendly 44px minimum targets
-- **Tablet (768-1023px)**: Adaptive grid layout with larger card representations
-- **Desktop (1024px+)**: Full grid layout with hover effects and keyboard navigation
+- **Mobile (320-767px)**: Horizontal scrolling card layout with touch-friendly 44px minimum targets and swipe navigation
+- **Tablet (768-1023px)**: Adaptive grid layout with larger card representations and touch optimization
+- **Desktop (1024px+)**: Full grid layout with hover effects, keyboard navigation, and mouse wheel support
+
+#### **Advanced Touch Features**
+- **Smart Touch Detection**: Distinguishes between taps, double-taps, and swipe gestures
+- **Scroll Hints**: Visual indicators when horizontal scrolling is available
+- **Auto-Scroll to Selection**: Automatically centers selected cards in the viewport
+- **Touch Feedback**: Immediate visual response to all touch interactions
 
 #### **Touch Interactions**
 - **Card Selection**: Tap to select with visual feedback (orange border, scale animation)
-- **Gesture Support**: Horizontal swipe to browse cards on mobile
-- **Haptic Feedback**: Visual animations replace physical feedback for card plays
+- **Double-Tap to Play**: Quick double-tap gesture to instantly play selected cards
+- **Gesture Support**: Horizontal swipe navigation to browse cards on mobile with smooth scrolling
+- **Touch Optimization**: Minimum 44px touch targets with proper touch event handling
+- **Haptic Feedback**: Visual animations and scale effects replace physical feedback for card plays
 
 ### 🎨 **Advanced Visual System**
 
@@ -174,10 +186,12 @@ Be the first player to get rid of all your cards! When you have only one card le
 - **Color Accessibility**: All UNO colors meet WCAG contrast requirements
 
 #### **Animation System**
-- **Card Play Animation**: Scale and rotation effects when cards are played
-- **Turn Transitions**: Smooth highlight animations when turns change
-- **Error Feedback**: Shake animations for invalid moves
-- **Loading States**: Spinner animations during API calls
+- **Card Play Animation**: Scale and rotation effects when cards are played with smooth transitions to discard pile
+- **Card Selection Feedback**: Immediate visual feedback with scale and glow effects on card selection
+- **Turn Transitions**: Smooth highlight animations when turns change with pulsing indicators
+- **Error Feedback**: Shake animations for invalid moves with contextual error messages
+- **Loading States**: Spinner animations during API calls with proper loading indicators
+- **Touch Animations**: Responsive touch feedback with scale effects on button presses
 
 #### **Status Indicators**
 - **Active Player**: Pulsing orange glow around current player's area
@@ -248,9 +262,10 @@ src/
 
 #### **Game Interface**
 - **GameScreen Component**: Complete game board with discard pile, draw pile, and player positions
-- **PlayerHand Component**: Responsive card display with selection states and visual feedback
-- **ActionPanel Component**: Play Card, Draw Card, and UNO buttons with proper state management
-- **Turn Management**: Visual indicators for active player and available actions
+- **PlayerHand Component**: Advanced responsive card display with touch gestures, double-tap to play, and smooth animations
+- **ActionPanel Component**: Play Card, Draw Card, and UNO buttons with proper state management and color picker modal
+- **GameStatus Component**: Real-time player status indicators with turn animations and game state visualization
+- **Turn Management**: Visual indicators for active player and available actions with smooth transitions
 
 #### **State Management**
 - **GameContext**: Centralized React Context with reducer pattern for game state
@@ -259,22 +274,23 @@ src/
 
 #### **UI/UX Excellence**
 - **Reddit Theme Integration**: Automatic light/dark mode with CSS custom properties
-- **Responsive Design**: Mobile-first approach with touch-optimized interactions
-- **Animation System**: CSS keyframes for card plays, turn transitions, and error feedback
-- **Accessibility**: WCAG-compliant contrast ratios and keyboard navigation support
+- **Advanced Responsive Design**: Mobile-first approach with touch-optimized interactions and gesture support
+- **Comprehensive Animation System**: CSS keyframes for card plays, turn transitions, error feedback, and touch responses
+- **Enhanced Accessibility**: WCAG-compliant contrast ratios, keyboard navigation, and screen reader support
+- **Touch Gesture System**: Swipe navigation, double-tap actions, and proper touch target sizing (44px minimum)
 
 ### 🚧 **In Active Development**
 
 #### **Backend Integration** (Tasks 4.1-4.4)
 - GameBoard component with real-time game state synchronization
-- PlayerHand component with server-validated card playability
-- ActionPanel component with API-connected game actions
-- GameStatus component with live player indicators
+- Server-validated card playability with live game rule enforcement
+- API-connected game actions with proper error handling
+- Live player indicators with connection status monitoring
 
 #### **Animation System** (Tasks 5.1-5.3)
-- Card play animations with smooth transitions to discard pile
-- Turn transition effects with player highlight animations
-- Error feedback with shake animations for invalid moves
+- Advanced card play animations with physics-based transitions
+- Turn transition effects with smooth player highlight animations
+- Comprehensive error feedback system with contextual animations
 
 ### 🎯 **Planned Implementation**
 

@@ -41,12 +41,12 @@ const ColorPickerModal: React.FC<ColorPickerModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={onClose}>
       <div 
-        className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-xl max-w-sm w-full mx-4"
+        className="bg-white dark:bg-gray-800 rounded-lg p-4 sm:p-6 shadow-xl max-w-sm w-full"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 text-center">
+        <h3 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white mb-4 text-center">
           Choose a Color
         </h3>
         
@@ -55,7 +55,8 @@ const ColorPickerModal: React.FC<ColorPickerModalProps> = ({
             <button
               key={color}
               onClick={() => onSelectColor(color)}
-              className={`${bgClass} ${hoverClass} text-white font-bold py-4 px-6 rounded-lg transition-all duration-200 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-white`}
+              className={`${bgClass} ${hoverClass} text-white font-bold py-4 px-6 rounded-lg transition-all duration-200 transform hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-white touch-target`}
+              style={{ minHeight: '44px' }}
               aria-label={`Select ${label} color`}
             >
               {label}
@@ -65,7 +66,8 @@ const ColorPickerModal: React.FC<ColorPickerModalProps> = ({
         
         <button
           onClick={onClose}
-          className="w-full mt-4 bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg transition-colors duration-200"
+          className="w-full mt-4 bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-4 rounded-lg transition-colors duration-200 touch-target active:scale-95"
+          style={{ minHeight: '44px' }}
         >
           Cancel
         </button>
@@ -89,7 +91,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
   className = ''
 }) => {
   const [showColorPicker, setShowColorPicker] = useState(false);
-  const { shakeError, bounceSuccess, showToast, showLoadingState } = useFeedbackAnimations();
+  const { shakeError, bounceSuccess } = useFeedbackAnimations();
   const playButtonRef = useRef<HTMLButtonElement>(null);
   const drawButtonRef = useRef<HTMLButtonElement>(null);
   const unoButtonRef = useRef<HTMLButtonElement>(null);
@@ -221,18 +223,19 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
         </div>
 
         {/* Action Buttons */}
-        <div className="p-4 space-y-3">
+        <div className="p-4 space-y-3 sm:space-y-4">
           
           {/* Play Card Button */}
           <button
             ref={playButtonRef}
             onClick={handlePlayCard}
             disabled={!canPlayCard}
-            className={`w-full font-bold py-3 px-4 rounded-lg transition-all duration-200 flex items-center justify-center space-x-2 ${
+            className={`w-full font-bold py-3 px-4 sm:py-4 sm:px-6 rounded-lg transition-all duration-200 flex items-center justify-center space-x-2 touch-target text-sm sm:text-base ${
               canPlayCard
-                ? 'bg-reddit-orange hover:bg-reddit-orange-dark text-white transform hover:scale-105 shadow-lg'
+                ? 'bg-reddit-orange hover:bg-reddit-orange-dark text-white transform hover:scale-105 shadow-lg active:scale-95'
                 : 'bg-gray-300 dark:bg-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed'
             }`}
+            style={{ minHeight: '44px' }}
             aria-label={selectedCard ? `Play ${getCardDisplayName(selectedCard)}` : 'Play selected card'}
           >
             {isLoading ? (
@@ -260,11 +263,12 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
             ref={drawButtonRef}
             onClick={handleDrawCard}
             disabled={!canDrawCard || !isMyTurn || isLoading}
-            className={`w-full font-bold py-3 px-4 rounded-lg transition-all duration-200 flex items-center justify-center space-x-2 ${
+            className={`w-full font-bold py-3 px-4 sm:py-4 sm:px-6 rounded-lg transition-all duration-200 flex items-center justify-center space-x-2 touch-target text-sm sm:text-base ${
               canDrawCard && isMyTurn && !isLoading
-                ? 'bg-reddit-blue hover:bg-reddit-blue-dark text-white transform hover:scale-105 shadow-lg'
+                ? 'bg-reddit-blue hover:bg-reddit-blue-dark text-white transform hover:scale-105 shadow-lg active:scale-95'
                 : 'bg-gray-300 dark:bg-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed'
             }`}
+            style={{ minHeight: '44px' }}
             aria-label="Draw a card from the pile"
           >
             {isLoading ? (
@@ -288,11 +292,12 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
               ref={unoButtonRef}
               onClick={handleCallUno}
               disabled={isLoading}
-              className={`w-full font-bold py-3 px-4 rounded-lg transition-all duration-200 flex items-center justify-center space-x-2 animate-pulse ${
+              className={`w-full font-bold py-3 px-4 sm:py-4 sm:px-6 rounded-lg transition-all duration-200 flex items-center justify-center space-x-2 animate-pulse touch-target text-sm sm:text-base ${
                 !isLoading
-                  ? 'bg-yellow-500 hover:bg-yellow-600 text-yellow-900 transform hover:scale-105 shadow-lg border-2 border-yellow-600'
+                  ? 'bg-yellow-500 hover:bg-yellow-600 text-yellow-900 transform hover:scale-105 shadow-lg border-2 border-yellow-600 active:scale-95'
                   : 'bg-gray-300 dark:bg-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed'
               }`}
+              style={{ minHeight: '44px' }}
               aria-label="Call UNO - you have one card left!"
             >
               {isLoading ? (

@@ -34,7 +34,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   const topCard = discardPile[discardPile.length - 1];
 
   return (
-    <div className={`relative bg-gradient-to-br from-green-600 to-green-800 rounded-xl p-6 min-h-[400px] ${className}`}>
+    <div className={`relative bg-gradient-to-br from-green-600 to-green-800 rounded-xl p-3 sm:p-6 min-h-[300px] sm:min-h-[400px] ${className}`}>
       {/* Game Board Background Pattern */}
       <div className="absolute inset-0 opacity-10">
         <div className="w-full h-full bg-repeat" style={{
@@ -44,10 +44,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({
       </div>
 
       {/* Central Game Area */}
-      <div className="relative z-10 flex flex-col items-center justify-center h-full space-y-8">
+      <div className="relative z-10 flex flex-col items-center justify-center h-full space-y-4 sm:space-y-8">
         
         {/* Top Players */}
-        <div className="flex justify-center space-x-8">
+        <div className="flex justify-center space-x-4 sm:space-x-8">
           {players.map((player, index) => {
             // Position players around the board (top area)
             if (index === 1 || (players.length === 3 && index === 2)) {
@@ -69,7 +69,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
         <div className="flex items-center justify-between w-full max-w-4xl">
           
           {/* Left Player */}
-          <div className="flex flex-col space-y-4">
+          <div className="flex flex-col space-y-2 sm:space-y-4">
             {players.map((player, index) => {
               if (players.length >= 4 && index === 3) {
                 return (
@@ -87,7 +87,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
           </div>
 
           {/* Center - Discard and Draw Piles */}
-          <div className="flex items-center space-x-8">
+          <div className="flex items-center space-x-4 sm:space-x-8">
             <DrawPile 
               cardCount={drawPileCount}
               onClick={() => {
@@ -103,10 +103,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({
               />
               
               {/* Current Color Indicator */}
-              <div className="flex items-center space-x-2 bg-white/90 rounded-full px-3 py-1 shadow-lg">
-                <span className="text-sm font-medium text-gray-700">Color:</span>
+              <div className="flex items-center space-x-1 sm:space-x-2 bg-white/90 rounded-full px-2 sm:px-3 py-1 shadow-lg">
+                <span className="text-xs sm:text-sm font-medium text-gray-700">Color:</span>
                 <div 
-                  className={`w-4 h-4 rounded-full border-2 border-gray-300 ${
+                  className={`w-3 h-3 sm:w-4 sm:h-4 rounded-full border-2 border-gray-300 ${
                     currentColor === 'red' ? 'bg-uno-red' :
                     currentColor === 'blue' ? 'bg-uno-blue' :
                     currentColor === 'green' ? 'bg-uno-green' :
@@ -114,7 +114,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                     'bg-gray-400'
                   }`}
                 />
-                <span className="text-sm font-medium text-gray-700 capitalize">
+                <span className="text-xs sm:text-sm font-medium text-gray-700 capitalize">
                   {currentColor}
                 </span>
               </div>
@@ -122,7 +122,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
           </div>
 
           {/* Right Player */}
-          <div className="flex flex-col space-y-4">
+          <div className="flex flex-col space-y-2 sm:space-y-4">
             {players.map((player, index) => {
               if (players.length >= 3 && index === 2 && players.length !== 3) {
                 return (
@@ -141,7 +141,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
         </div>
 
         {/* Bottom Players */}
-        <div className="flex justify-center space-x-8">
+        <div className="flex justify-center space-x-4 sm:space-x-8">
           {players.map((player, index) => {
             // Current user is always at bottom (index 0)
             // For 3 players, show player at index 1 at bottom too
@@ -161,14 +161,14 @@ export const GameBoard: React.FC<GameBoardProps> = ({
         </div>
 
         {/* Direction Indicator */}
-        <div className="absolute top-4 right-4 bg-white/90 rounded-full p-2 shadow-lg">
-          <div className="flex items-center space-x-2">
-            <span className="text-sm font-medium text-gray-700">Direction:</span>
+        <div className="absolute top-2 right-2 sm:top-4 sm:right-4 bg-white/90 rounded-full p-1 sm:p-2 shadow-lg">
+          <div className="flex items-center space-x-1 sm:space-x-2">
+            <span className="text-xs sm:text-sm font-medium text-gray-700 hidden sm:inline">Direction:</span>
             <div className={`transform transition-transform duration-300 ${
               direction === 'counterclockwise' ? 'rotate-180' : ''
             }`}>
               <svg 
-                className="w-5 h-5 text-gray-700" 
+                className="w-4 h-4 sm:w-5 sm:h-5 text-gray-700" 
                 fill="none" 
                 stroke="currentColor" 
                 viewBox="0 0 24 24"

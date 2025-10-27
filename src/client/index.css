@@ -55,6 +55,12 @@
   
   /* Touch Targets */
   --touch-target-min: 44px;
+  
+  /* Responsive Breakpoints */
+  --mobile-max: 767px;
+  --tablet-min: 768px;
+  --tablet-max: 1023px;
+  --desktop-min: 1024px;
 }
 
 /* Dark theme overrides */
@@ -123,6 +129,71 @@ body {
 .touch-target {
   min-height: var(--touch-target-min);
   min-width: var(--touch-target-min);
+}
+
+/* Mobile-first responsive utilities */
+.mobile-text-sm {
+  font-size: 0.875rem;
+}
+
+.mobile-text-base {
+  font-size: 1rem;
+}
+
+@media (min-width: 640px) {
+  .mobile-text-sm {
+    font-size: 1rem;
+  }
+  
+  .mobile-text-base {
+    font-size: 1.125rem;
+  }
+}
+
+/* Orientation-specific styles */
+@media (orientation: landscape) and (max-height: 600px) {
+  .landscape-compact {
+    padding: 0.5rem;
+  }
+  
+  .landscape-compact-text {
+    font-size: 0.875rem;
+  }
+  
+  .landscape-compact-spacing {
+    gap: 0.5rem;
+  }
+}
+
+/* Improved button styles for mobile */
+.mobile-button {
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: 0.5rem;
+  transition: all 0.2s ease;
+  min-height: var(--touch-target-min);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (min-width: 640px) {
+  .mobile-button {
+    padding: 1rem 1.5rem;
+    font-size: 1rem;
+  }
+}
+
+/* Active states for touch devices */
+@media (hover: none) and (pointer: coarse) {
+  .mobile-button:active {
+    transform: scale(0.95);
+  }
+  
+  .touch-target:active {
+    transform: scale(0.98);
+  }
 }
 
 /* Animation utilities */

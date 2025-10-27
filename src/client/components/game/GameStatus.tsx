@@ -33,7 +33,7 @@ const PlayerStatus: React.FC<PlayerStatusProps> = ({
 
   // Calculate position around the status circle
   const angle = (position / totalPlayers) * 360;
-  const radius = 60; // Distance from center
+  const radius = window.innerWidth < 640 ? 48 : 60; // Smaller radius on mobile
   const x = Math.cos((angle - 90) * Math.PI / 180) * radius;
   const y = Math.sin((angle - 90) * Math.PI / 180) * radius;
 
@@ -51,14 +51,14 @@ const PlayerStatus: React.FC<PlayerStatusProps> = ({
       }`}>
         
         {/* Player Avatar */}
-        <div className={`relative w-12 h-12 rounded-full border-2 transition-all duration-300 ${
+        <div className={`relative w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 transition-all duration-300 ${
           isCurrentPlayer 
             ? 'border-reddit-orange ring-2 ring-reddit-orange ring-opacity-50 animate-pulse' 
             : isCurrentUser
               ? 'border-reddit-blue'
               : 'border-gray-300 dark:border-gray-600'
         }`}>
-          <div className={`w-full h-full rounded-full flex items-center justify-center text-white font-bold text-sm ${
+          <div className={`w-full h-full rounded-full flex items-center justify-center text-white font-bold text-xs sm:text-sm ${
             isCurrentUser ? 'bg-reddit-blue' : 'bg-reddit-orange'
           }`}>
             {initials}
@@ -81,14 +81,14 @@ const PlayerStatus: React.FC<PlayerStatusProps> = ({
 
         {/* Player Info */}
         <div className="text-center">
-          <div className={`text-xs font-medium truncate max-w-16 ${
+          <div className={`text-xs font-medium truncate max-w-12 sm:max-w-16 ${
             isCurrentUser ? 'text-reddit-blue' : 'text-gray-700 dark:text-gray-300'
           }`}>
             {isCurrentUser ? 'You' : username}
           </div>
           
           {/* Card Count */}
-          <div className={`text-xs px-2 py-0.5 rounded-full font-bold ${
+          <div className={`text-xs px-1.5 sm:px-2 py-0.5 rounded-full font-bold ${
             cardCount === 1 
               ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' 
               : cardCount <= 3 
@@ -194,11 +194,11 @@ export const GameStatus: React.FC<GameStatusProps> = ({
 
         {/* Players Circle */}
         <div className="relative">
-          <div className="w-40 h-40 mx-auto relative">
+          <div className="w-32 h-32 sm:w-40 sm:h-40 mx-auto relative">
             {/* Center Circle */}
             <div className="absolute inset-0 rounded-full border-2 border-dashed border-gray-300 dark:border-gray-600 flex items-center justify-center">
               <div className="text-center">
-                <div className="text-2xl mb-1">🎮</div>
+                <div className="text-xl sm:text-2xl mb-1">🎮</div>
                 <div className="text-xs text-gray-500 dark:text-gray-400">
                   {players.length} Players
                 </div>
@@ -221,15 +221,14 @@ export const GameStatus: React.FC<GameStatusProps> = ({
         </div>
 
         {/* Game Info Grid */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-2 sm:gap-4">
           
           {/* Current Color */}
-          <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-3 text-center">
-            <div className="text-xs text-gray-500 dark:text-gray-400 mb-2">Current Color</div>
-            <div className="flex items-center justify-center space-x-2">
+          <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-2 sm:p-3 text-center">
+            <div className="text-xs text-gray-500 dark:text-gray-400 mb-1 sm:mb-2">Color</div>
+            <div className="flex items-center justify-center space-x-1 sm:space-x-2">
               <div 
-                ref={colorRef}
-                className={`w-6 h-6 rounded-full border-2 border-gray-300 transition-all duration-300 ${
+                className={`w-4 h-4 sm:w-6 sm:h-6 rounded-full border-2 border-gray-300 transition-all duration-300 ${
                   currentColor === 'red' ? 'bg-uno-red' :
                   currentColor === 'blue' ? 'bg-uno-blue' :
                   currentColor === 'green' ? 'bg-uno-green' :
@@ -237,7 +236,7 @@ export const GameStatus: React.FC<GameStatusProps> = ({
                   'bg-gray-400'
                 }`}
               />
-              <span className="text-sm font-medium capitalize text-gray-700 dark:text-gray-300">
+              <span className="text-xs sm:text-sm font-medium capitalize text-gray-700 dark:text-gray-300">
                 {currentColor}
               </span>
             </div>

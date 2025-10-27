@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Card, UnoColor } from '../../../shared/types/api';
 import { getCardDisplayText, getCardDisplayName, isCardPlayable } from '../../../shared/utils/gameUtils';
 import { useCardAnimations } from '../../hooks/useCardAnimations';
@@ -37,6 +37,9 @@ const CardComponent: React.FC<CardComponentProps> = ({
   index,
   animationClass = ''
 }) => {
+  const [touchStartTime, setTouchStartTime] = useState<number | null>(null);
+  const [hasTouchMoved, setHasTouchMoved] = useState(false);
+  
   const cardText = getCardDisplayText(card);
   const cardName = getCardDisplayName(card);
   
@@ -52,17 +55,51 @@ const CardComponent: React.FC<CardComponentProps> = ({
     displayColor === 'yellow' ? 'bg-uno-yellow' :
     'bg-gray-800'; // Wild cards
 
+  // Handle touch interactions for better mobile experience
+  const handleTouchStart = (e: React.TouchEvent) => {
+    setTouchStartTime(Date.now());
+    setHasTouchMoved(false);
+    e.stopPropagation(); // Prevent parent touch handlers
+  };
+
+  const handleTouchMove = () => {
+    setHasTouchMoved(true);
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    e.stopPropagation(); // Prevent parent touch handlers
+    
+    if (disabled || hasTouchMoved) return;
+    
+    const touchDuration = touchStartTime ? Date.now() - touchStartTime : 0;
+    
+    // Double-tap detection (within 300ms)
+    if (touchDuration < 300 && onDoubleClick) {
+      onDoubleClick();
+    } else {
+      onClick();
+    }
+    
+    setTouchStartTime(null);
+    setHasTouchMoved(false);
+  };
+
   return (
     <div
-      className={`relative flex-shrink-0 transition-all duration-200 ${animationClass} ${
+      className={`relative flex-shrink-0 transition-all duration-200 touch-target ${animationClass} ${
         disabled ? 'cursor-not-allowed' : 'cursor-pointer'
       }`}
       style={{
         transform: isSelected ? 'translateY(-12px) scale(1.05)' : 'translateY(0)',
         zIndex: isSelected ? 20 : 10 - index,
+        minHeight: '44px', // Ensure minimum touch target
+        minWidth: '44px',
       }}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
       role="button"
       aria-label={`${cardName}${isPlayable ? ' (playable)' : ''}${isSelected ? ' (selected)' : ''}`}
       tabIndex={disabled ? -1 : 0}
@@ -138,9 +175,84 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
 }) => {
   const [showScrollHint, setShowScrollHint] = useState(false);
   const [animatingCards, setAnimatingCards] = useState<Set<string>>(new Set());
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const [touchStartY, setTouchStartY] = useState<number | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Map<string, HTMLElement>>(new Map());
   const { playCard, scaleCard, isAnimating } = useCardAnimations();
+
+  // Touch gesture handlers for swipe navigation
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    if (e.touches.length === 0) return;
+    const touch = e.touches[0];
+    if (!touch) return;
+    setTouchStartX(touch.clientX);
+    setTouchStartY(touch.clientY);
+    setIsDragging(false);
+  }, []);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    if (touchStartX === null || touchStartY === null || e.touches.length === 0) return;
+    
+    const touch = e.touches[0];
+    if (!touch) return;
+    
+    const deltaX = Math.abs(touch.clientX - touchStartX);
+    const deltaY = Math.abs(touch.clientY - touchStartY);
+    
+    // If horizontal movement is greater than vertical, it's a swipe
+    if (deltaX > deltaY && deltaX > 10) {
+      setIsDragging(true);
+    }
+  }, [touchStartX, touchStartY]);
+
+  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
+    if (touchStartX === null || !scrollContainerRef.current || e.changedTouches.length === 0) {
+      setTouchStartX(null);
+      setTouchStartY(null);
+      setIsDragging(false);
+      return;
+    }
+
+    const touch = e.changedTouches[0];
+    if (!touch) {
+      setTouchStartX(null);
+      setTouchStartY(null);
+      setIsDragging(false);
+      return;
+    }
+    
+    const deltaX = touch.clientX - touchStartX;
+    const container = scrollContainerRef.current;
+    
+    // Swipe threshold
+    const swipeThreshold = 50;
+    
+    if (Math.abs(deltaX) > swipeThreshold && !isDragging) {
+      // Calculate card width for navigation
+      const cardWidth = 80; // Approximate card width including margin
+      const currentScroll = container.scrollLeft;
+      
+      if (deltaX > 0) {
+        // Swipe right - scroll left (previous cards)
+        container.scrollTo({
+          left: Math.max(0, currentScroll - cardWidth * 2),
+          behavior: 'smooth'
+        });
+      } else {
+        // Swipe left - scroll right (next cards)
+        container.scrollTo({
+          left: Math.min(container.scrollWidth - container.clientWidth, currentScroll + cardWidth * 2),
+          behavior: 'smooth'
+        });
+      }
+    }
+    
+    setTouchStartX(null);
+    setTouchStartY(null);
+    setIsDragging(false);
+  }, [touchStartX, isDragging]);
 
   // Check if scrolling is needed
   useEffect(() => {
@@ -298,7 +410,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
           {/* Scroll Hint */}
           {showScrollHint && (
             <div className="absolute top-2 right-2 z-30 bg-black/70 text-white text-xs px-2 py-1 rounded-full animate-bounce">
-              Scroll →
+              Swipe ↔
             </div>
           )}
 
@@ -307,8 +419,12 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
             className="flex space-x-2 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200"
             style={{
               scrollbarWidth: 'thin',
-              scrollSnapType: 'x mandatory'
+              scrollSnapType: 'x mandatory',
+              touchAction: 'pan-x' // Allow horizontal scrolling only
             }}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
           >
             {cards.map((card, index) => (
               <div 
@@ -365,7 +481,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
 
         {/* Touch Instructions */}
         <div className="mt-4 text-center text-xs text-game-text-muted md:hidden">
-          Tap to select • Double-tap to play • Scroll horizontally to see all cards
+          Tap to select • Double-tap to play • Swipe left/right to navigate cards
         </div>
       </div>
     </div>

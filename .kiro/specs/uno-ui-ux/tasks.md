@@ -75,7 +75,6 @@
 
 - [x] 5. Implement game animations and visual feedback
 
-
   - [ ] 5.1 Create card play animations
 
     - Animate cards moving from hand to discard pile
@@ -99,19 +98,16 @@
 
     - _Requirements: 3.6, 3.5_
 
-- [-] 6. Build responsive mobile interface
+- [x] 6. Build responsive mobile interface
 
-
-
-  - [-] 6.1 Optimize mobile card interactions
-
+  - [x] 6.1 Optimize mobile card interactions
 
     - Implement touch-friendly card selection
     - Add swipe gestures for card navigation
     - Ensure minimum 44px touch targets
     - _Requirements: 4.4, 4.5_
 
-  - [ ] 6.2 Create responsive layouts
+  - [x] 6.2 Create responsive layouts
 
     - Implement mobile-first card layouts
     - Add orientation change handling
