@@ -1,11 +1,13 @@
-import React from 'react';
-import { UnoGameState, Player } from '../../../shared/types/api';
+import React, { useEffect, useRef } from 'react';
+import { UnoGameState, Player, UnoColor } from '../../../shared/types/api';
 import { shouldShowUnoIndicator } from '../../../shared/utils/gameUtils';
+import { useTurnAnimations } from '../../hooks/useTurnAnimations';
 
 interface GameStatusProps {
   gameState: UnoGameState;
   currentUserId?: string;
   className?: string;
+  previousGameState?: UnoGameState;
 }
 
 interface PlayerStatusProps {
@@ -14,6 +16,7 @@ interface PlayerStatusProps {
   isCurrentUser: boolean;
   position: number;
   totalPlayers: number;
+  playerRef?: (element: HTMLElement | null) => void;
 }
 
 const PlayerStatus: React.FC<PlayerStatusProps> = ({
@@ -21,7 +24,8 @@ const PlayerStatus: React.FC<PlayerStatusProps> = ({
   isCurrentPlayer,
   isCurrentUser,
   position,
-  totalPlayers
+  totalPlayers,
+  playerRef
 }) => {
   const { username, cardCount } = player;
   const showUnoIndicator = shouldShowUnoIndicator(player);
@@ -35,6 +39,7 @@ const PlayerStatus: React.FC<PlayerStatusProps> = ({
 
   return (
     <div 
+      ref={playerRef}
       className="absolute transform -translate-x-1/2 -translate-y-1/2"
       style={{
         left: `calc(50% + ${x}px)`,
@@ -108,11 +113,53 @@ const PlayerStatus: React.FC<PlayerStatusProps> = ({
 export const GameStatus: React.FC<GameStatusProps> = ({
   gameState,
   currentUserId,
-  className = ''
+  className = '',
+  previousGameState
 }) => {
   const { players, currentPlayerIndex, direction, currentColor, discardPile, drawPileCount } = gameState;
   const currentPlayer = players[currentPlayerIndex];
   const topCard = discardPile[discardPile.length - 1];
+  
+  const { highlightPlayer, animateDirectionChange, animateColorChange, showTurnIndicator } = useTurnAnimations();
+  const playerRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const directionRef = useRef<HTMLElement>(null);
+  const colorRef = useRef<HTMLElement>(null);
+  
+  // Handle turn changes and animations
+  useEffect(() => {
+    if (!previousGameState) return;
+    
+    const prevCurrentPlayerIndex = previousGameState.currentPlayerIndex;
+    const prevDirection = previousGameState.direction;
+    const prevColor = previousGameState.currentColor;
+    
+    // Animate turn change
+    if (prevCurrentPlayerIndex !== currentPlayerIndex) {
+      const currentPlayerElement = playerRefs.current.get(currentPlayer.id);
+      if (currentPlayerElement) {
+        highlightPlayer(currentPlayerElement);
+        showTurnIndicator(currentPlayerElement, currentPlayer.username);
+      }
+    }
+    
+    // Animate direction change
+    if (prevDirection !== direction && directionRef.current) {
+      animateDirectionChange(directionRef.current);
+    }
+    
+    // Animate color change
+    if (prevColor !== currentColor && colorRef.current) {
+      animateColorChange(colorRef.current, currentColor);
+    }
+  }, [currentPlayerIndex, direction, currentColor, previousGameState, currentPlayer, highlightPlayer, animateDirectionChange, animateColorChange, showTurnIndicator]);
+  
+  const setPlayerRef = (playerId: string, element: HTMLElement | null) => {
+    if (element) {
+      playerRefs.current.set(playerId, element);
+    } else {
+      playerRefs.current.delete(playerId);
+    }
+  };
 
   return (
     <div className={`bg-reddit-card rounded-lg shadow-lg ${className}`}>
@@ -167,6 +214,7 @@ export const GameStatus: React.FC<GameStatusProps> = ({
                 isCurrentUser={player.id === currentUserId}
                 position={index}
                 totalPlayers={players.length}
+                playerRef={(el) => setPlayerRef(player.id, el)}
               />
             ))}
           </div>
@@ -180,7 +228,8 @@ export const GameStatus: React.FC<GameStatusProps> = ({
             <div className="text-xs text-gray-500 dark:text-gray-400 mb-2">Current Color</div>
             <div className="flex items-center justify-center space-x-2">
               <div 
-                className={`w-6 h-6 rounded-full border-2 border-gray-300 ${
+                ref={colorRef}
+                className={`w-6 h-6 rounded-full border-2 border-gray-300 transition-all duration-300 ${
                   currentColor === 'red' ? 'bg-uno-red' :
                   currentColor === 'blue' ? 'bg-uno-blue' :
                   currentColor === 'green' ? 'bg-uno-green' :
@@ -198,9 +247,12 @@ export const GameStatus: React.FC<GameStatusProps> = ({
           <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-3 text-center">
             <div className="text-xs text-gray-500 dark:text-gray-400 mb-2">Direction</div>
             <div className="flex items-center justify-center space-x-2">
-              <div className={`transform transition-transform duration-300 ${
-                direction === 'counterclockwise' ? 'rotate-180' : ''
-              }`}>
+              <div 
+                ref={directionRef}
+                className={`transform transition-transform duration-300 ${
+                  direction === 'counterclockwise' ? 'rotate-180' : ''
+                }`}
+              >
                 <svg className="w-6 h-6 text-gray-700 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>

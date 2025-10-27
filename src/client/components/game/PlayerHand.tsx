@@ -1,16 +1,19 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Card, UnoColor } from '../../../shared/types/api';
 import { getCardDisplayText, getCardDisplayName, isCardPlayable } from '../../../shared/utils/gameUtils';
+import { useCardAnimations } from '../../hooks/useCardAnimations';
 
 interface PlayerHandProps {
   cards: Card[];
   playableCards: Card[];
   selectedCard?: Card | null;
   onCardSelect: (card: Card) => void;
+  onCardPlay?: (card: Card) => void;
   isMyTurn: boolean;
   topCard?: Card;
   currentColor: UnoColor;
   className?: string;
+  discardPileRef?: React.RefObject<HTMLElement>;
 }
 
 interface CardComponentProps {
@@ -18,8 +21,10 @@ interface CardComponentProps {
   isSelected: boolean;
   isPlayable: boolean;
   onClick: () => void;
+  onDoubleClick?: () => void;
   disabled: boolean;
   index: number;
+  animationClass?: string;
 }
 
 const CardComponent: React.FC<CardComponentProps> = ({
@@ -27,8 +32,10 @@ const CardComponent: React.FC<CardComponentProps> = ({
   isSelected,
   isPlayable,
   onClick,
+  onDoubleClick,
   disabled,
-  index
+  index,
+  animationClass = ''
 }) => {
   const cardText = getCardDisplayText(card);
   const cardName = getCardDisplayName(card);
@@ -47,7 +54,7 @@ const CardComponent: React.FC<CardComponentProps> = ({
 
   return (
     <div
-      className={`relative flex-shrink-0 transition-all duration-200 ${
+      className={`relative flex-shrink-0 transition-all duration-200 ${animationClass} ${
         disabled ? 'cursor-not-allowed' : 'cursor-pointer'
       }`}
       style={{
@@ -55,6 +62,7 @@ const CardComponent: React.FC<CardComponentProps> = ({
         zIndex: isSelected ? 20 : 10 - index,
       }}
       onClick={onClick}
+      onDoubleClick={onDoubleClick}
       role="button"
       aria-label={`${cardName}${isPlayable ? ' (playable)' : ''}${isSelected ? ' (selected)' : ''}`}
       tabIndex={disabled ? -1 : 0}
@@ -121,13 +129,18 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   playableCards,
   selectedCard,
   onCardSelect,
+  onCardPlay,
   isMyTurn,
   topCard,
   currentColor,
-  className = ''
+  className = '',
+  discardPileRef
 }) => {
   const [showScrollHint, setShowScrollHint] = useState(false);
+  const [animatingCards, setAnimatingCards] = useState<Set<string>>(new Set());
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const { playCard, scaleCard, isAnimating } = useCardAnimations();
 
   // Check if scrolling is needed
   useEffect(() => {
@@ -155,13 +168,54 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
   }, [selectedCard, cards]);
 
   const handleCardClick = (card: Card) => {
-    if (!isMyTurn) return;
+    if (!isMyTurn || isAnimating) return;
     
     // Toggle selection
     if (selectedCard?.id === card.id) {
       onCardSelect(null as any); // Deselect
     } else {
       onCardSelect(card);
+      
+      // Add scale animation for feedback
+      const cardElement = cardRefs.current.get(card.id);
+      if (cardElement) {
+        scaleCard(cardElement);
+      }
+    }
+  };
+
+  const handleCardDoubleClick = async (card: Card) => {
+    if (!isMyTurn || !isCardPlayableInHand(card) || isAnimating) return;
+    
+    const cardElement = cardRefs.current.get(card.id);
+    const discardElement = discardPileRef?.current;
+    
+    if (cardElement && discardElement && onCardPlay) {
+      // Add to animating set
+      setAnimatingCards(prev => new Set(prev).add(card.id));
+      
+      try {
+        // Trigger play animation
+        await playCard(cardElement, discardElement);
+        
+        // Call the play handler
+        onCardPlay(card);
+      } finally {
+        // Remove from animating set
+        setAnimatingCards(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(card.id);
+          return newSet;
+        });
+      }
+    }
+  };
+
+  const setCardRef = (cardId: string, element: HTMLElement | null) => {
+    if (element) {
+      cardRefs.current.set(cardId, element);
+    } else {
+      cardRefs.current.delete(cardId);
     }
   };
 
@@ -220,15 +274,21 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
         <div className="hidden md:block">
           <div className="grid grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-3">
             {cards.map((card, index) => (
-              <CardComponent
+              <div
                 key={card.id}
-                card={card}
-                isSelected={selectedCard?.id === card.id}
-                isPlayable={isCardPlayableInHand(card)}
-                onClick={() => handleCardClick(card)}
-                disabled={!isMyTurn}
-                index={index}
-              />
+                ref={(el) => setCardRef(card.id, el)}
+              >
+                <CardComponent
+                  card={card}
+                  isSelected={selectedCard?.id === card.id}
+                  isPlayable={isCardPlayableInHand(card)}
+                  onClick={() => handleCardClick(card)}
+                  onDoubleClick={() => handleCardDoubleClick(card)}
+                  disabled={!isMyTurn}
+                  index={index}
+                  animationClass={animatingCards.has(card.id) ? 'animate-card-play' : ''}
+                />
+              </div>
             ))}
           </div>
         </div>
@@ -251,14 +311,20 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
             }}
           >
             {cards.map((card, index) => (
-              <div key={card.id} style={{ scrollSnapAlign: 'start' }}>
+              <div 
+                key={card.id} 
+                style={{ scrollSnapAlign: 'start' }}
+                ref={(el) => setCardRef(card.id, el)}
+              >
                 <CardComponent
                   card={card}
                   isSelected={selectedCard?.id === card.id}
                   isPlayable={isCardPlayableInHand(card)}
                   onClick={() => handleCardClick(card)}
+                  onDoubleClick={() => handleCardDoubleClick(card)}
                   disabled={!isMyTurn}
                   index={index}
+                  animationClass={animatingCards.has(card.id) ? 'animate-card-play' : ''}
                 />
               </div>
             ))}
@@ -299,7 +365,7 @@ export const PlayerHand: React.FC<PlayerHandProps> = ({
 
         {/* Touch Instructions */}
         <div className="mt-4 text-center text-xs text-game-text-muted md:hidden">
-          Tap cards to select • Scroll horizontally to see all cards
+          Tap to select • Double-tap to play • Scroll horizontally to see all cards
         </div>
       </div>
     </div>

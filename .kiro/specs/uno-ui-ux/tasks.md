@@ -17,8 +17,6 @@
 
 - [x] 3. Build lobby interface components
 
-
-
   - [x] 3.1 Create GameLobbyList component with mock data display
 
     - Implement scrollable list of available games
@@ -42,19 +40,11 @@
 
 - [ ] 4. Develop core game interface components
 
-
-
-
-
-
-
-
   - [ ] 4.1 Build GameBoard component
 
     - Create DiscardPile component with top card prominence
     - Implement DrawPile component with card count indicator
     - Add current color indicator and direction arrows
-
 
     - Create PlayerIndicator component showing player positions around board
     - _Requirements: 7.2, 7.3, 7.6_
@@ -63,15 +53,12 @@
 
     - Create responsive card layout (horizontal scroll on mobile, grid on desktop)
 
-
     - Add card selection states and visual feedback
     - Implement playable card highlighting using game utils
     - Add touch-friendly card interactions
     - _Requirements: 2.2, 4.1, 4.2, 4.5_
 
   - [x] 4.3 Create ActionPanel component
-
-
 
     - Build "Play Card", "Draw Card", and "UNO!" buttons
     - Implement button states (enabled/disabled) based on game rules
@@ -86,15 +73,14 @@
     - Show game direction and current color status
     - _Requirements: 2.1, 2.8, 7.1, 7.5_
 
-
-- [ ] 5. Implement game animations and visual feedback
-
+- [x] 5. Implement game animations and visual feedback
 
 
   - [ ] 5.1 Create card play animations
 
     - Animate cards moving from hand to discard pile
     - Add card flip and scale effects for played cards
+
     - Implement smooth card draw animations
     - _Requirements: 3.1, 3.3_
 
@@ -106,15 +92,19 @@
     - _Requirements: 3.2, 3.4, 3.7_
 
   - [ ] 5.3 Implement error and feedback animations
+
     - Add shake animation for invalid moves
     - Create celebratory animations for game wins
     - Implement loading states and transitions
+
     - _Requirements: 3.6, 3.5_
 
-- [ ] 6. Build responsive mobile interface
+- [-] 6. Build responsive mobile interface
 
 
-  - [ ] 6.1 Optimize mobile card interactions
+
+  - [-] 6.1 Optimize mobile card interactions
+
 
     - Implement touch-friendly card selection
     - Add swipe gestures for card navigation
@@ -122,13 +112,14 @@
     - _Requirements: 4.4, 4.5_
 
   - [ ] 6.2 Create responsive layouts
+
     - Implement mobile-first card layouts
     - Add orientation change handling
+
     - Optimize button and text sizing for mobile
     - _Requirements: 4.1, 4.2, 4.3, 4.6_
 
 - [ ] 7. Develop post-game interface
-
 
   - [ ] 7.1 Create WinnerDisplay component
 
@@ -188,23 +179,23 @@
     - Add proper loading states during API calls
     - _Requirements: 2.6, 1.6_
 
-- [ ]* 11. Add comprehensive testing
+- [ ]\* 11. Add comprehensive testing
 
-  - [ ]* 11.1 Write component unit tests
+  - [ ]\* 11.1 Write component unit tests
 
     - Test individual component rendering and behavior
     - Mock API calls and test error scenarios
     - Test responsive behavior and animations
     - _Requirements: All requirements_
 
-  - [ ]* 11.2 Create integration tests
+  - [ ]\* 11.2 Create integration tests
 
     - Test complete user flows (create game, play cards, win game)
     - Test cross-component interactions
     - Verify API integration points
     - _Requirements: All requirements_
 
-  - [ ]* 11.3 Add accessibility and performance tests
+  - [ ]\* 11.3 Add accessibility and performance tests
     - Test keyboard navigation and screen reader compatibility
     - Verify touch interactions on mobile devices
     - Test animation performance and memory usage

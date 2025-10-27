@@ -1,18 +1,20 @@
-import React from 'react';
+import React, { forwardRef } from 'react';
 
 interface DrawPileProps {
   cardCount: number;
   onClick?: () => void;
   className?: string;
   disabled?: boolean;
+  animationClass?: string;
 }
 
-export const DrawPile: React.FC<DrawPileProps> = ({ 
+export const DrawPile = forwardRef<HTMLDivElement, DrawPileProps>(({ 
   cardCount, 
   onClick, 
   className = '',
-  disabled = false
-}) => {
+  disabled = false,
+  animationClass = ''
+}, ref) => {
   const handleClick = () => {
     if (!disabled && onClick) {
       onClick();
@@ -20,14 +22,14 @@ export const DrawPile: React.FC<DrawPileProps> = ({
   };
 
   return (
-    <div className={`relative ${className}`}>
+    <div ref={ref} className={`relative ${className}`}>
       {/* Card Stack Effect - Multiple cards to show pile depth */}
       <div className="absolute top-2 left-2 w-20 h-28 bg-gray-800 rounded-lg opacity-40"></div>
       <div className="absolute top-1 left-1 w-20 h-28 bg-gray-700 rounded-lg opacity-60"></div>
       
       {/* Top Card */}
       <div 
-        className={`relative w-20 h-28 bg-gradient-to-br from-gray-800 to-gray-900 rounded-lg border-2 border-gray-600 flex flex-col items-center justify-center text-white shadow-xl transition-all duration-200 ${
+        className={`relative w-20 h-28 bg-gradient-to-br from-gray-800 to-gray-900 rounded-lg border-2 border-gray-600 flex flex-col items-center justify-center text-white shadow-xl transition-all duration-200 ${animationClass} ${
           onClick && !disabled 
             ? 'cursor-pointer hover:scale-105 hover:border-reddit-orange hover:shadow-2xl' 
             : disabled 
@@ -91,4 +93,4 @@ export const DrawPile: React.FC<DrawPileProps> = ({
       )}
     </div>
   );
-};
+});

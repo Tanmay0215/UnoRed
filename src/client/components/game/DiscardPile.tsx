@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { forwardRef } from 'react';
 import { Card, UnoColor } from '../../../shared/types/api';
 import { getCardDisplayText, getCardDisplayName } from '../../../shared/utils/gameUtils';
 
@@ -6,16 +6,18 @@ interface DiscardPileProps {
   topCard?: Card;
   currentColor: UnoColor;
   className?: string;
+  animationClass?: string;
 }
 
-export const DiscardPile: React.FC<DiscardPileProps> = ({ 
+export const DiscardPile = forwardRef<HTMLDivElement, DiscardPileProps>(({ 
   topCard, 
   currentColor, 
-  className = '' 
-}) => {
+  className = '',
+  animationClass = ''
+}, ref) => {
   if (!topCard) {
     return (
-      <div className={`relative ${className}`}>
+      <div ref={ref} className={`relative ${className}`}>
         <div className="w-20 h-28 bg-gray-300 rounded-lg border-2 border-gray-400 flex items-center justify-center shadow-lg">
           <span className="text-gray-500 text-xs font-medium">Empty</span>
         </div>
@@ -42,14 +44,14 @@ export const DiscardPile: React.FC<DiscardPileProps> = ({
   const cardName = getCardDisplayName(topCard);
 
   return (
-    <div className={`relative ${className}`}>
+    <div ref={ref} className={`relative ${className}`}>
       {/* Card Stack Effect - Multiple cards underneath */}
       <div className="absolute top-1 left-1 w-20 h-28 bg-gray-600 rounded-lg opacity-60"></div>
       <div className="absolute top-0.5 left-0.5 w-20 h-28 bg-gray-700 rounded-lg opacity-80"></div>
       
       {/* Top Card */}
       <div 
-        className={`relative w-20 h-28 ${cardColorClass} rounded-lg border-2 border-white/20 flex flex-col items-center justify-center text-white font-bold shadow-xl transform hover:scale-105 transition-transform duration-200`}
+        className={`relative w-20 h-28 ${cardColorClass} rounded-lg border-2 border-white/20 flex flex-col items-center justify-center text-white font-bold shadow-xl transform hover:scale-105 transition-transform duration-200 ${animationClass}`}
         role="img"
         aria-label={`Top card: ${cardName}`}
       >
@@ -98,4 +100,4 @@ export const DiscardPile: React.FC<DiscardPileProps> = ({
       <div className={`absolute inset-0 ${cardColorClass} rounded-lg opacity-20 blur-lg -z-10 scale-110`}></div>
     </div>
   );
-};
+});

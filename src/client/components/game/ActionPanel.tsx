@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Card, UnoColor } from '../../../shared/types/api';
 import { getCardDisplayName } from '../../../shared/utils/gameUtils';
+import { useFeedbackAnimations } from '../../hooks/useFeedbackAnimations';
+import { LoadingSpinner } from '../ui/LoadingSpinner';
 
 
 interface ActionPanelProps {
@@ -13,6 +15,8 @@ interface ActionPanelProps {
   onPlayCard: (card: Card, selectedColor?: UnoColor) => void;
   onDrawCard: () => void;
   onCallUno: () => void;
+  onError?: (message: string) => void;
+  onSuccess?: (message: string) => void;
   className?: string;
 }
 
@@ -80,9 +84,15 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
   onPlayCard,
   onDrawCard,
   onCallUno,
+  onError,
+  onSuccess,
   className = ''
 }) => {
   const [showColorPicker, setShowColorPicker] = useState(false);
+  const { shakeError, bounceSuccess, showToast, showLoadingState } = useFeedbackAnimations();
+  const playButtonRef = useRef<HTMLButtonElement>(null);
+  const drawButtonRef = useRef<HTMLButtonElement>(null);
+  const unoButtonRef = useRef<HTMLButtonElement>(null);
 
   // Determine if UNO button should be shown
   const shouldShowUnoButton = playerHandCount === 2 && !hasCalledUno && isMyTurn;
@@ -92,32 +102,92 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
   const canPlayCard = selectedCard && isMyTurn && !isLoading;
   const isWildCard = selectedCard?.type === 'wild' || selectedCard?.type === 'wild_draw4';
 
-  const handlePlayCard = () => {
-    if (!selectedCard || !canPlayCard) return;
+  const handlePlayCard = async () => {
+    if (!selectedCard || !canPlayCard) {
+      if (playButtonRef.current) {
+        await shakeError(playButtonRef.current, { 
+          message: selectedCard ? 'Cannot play this card right now' : 'Please select a card first' 
+        });
+      }
+      onError?.(selectedCard ? 'Cannot play this card right now' : 'Please select a card first');
+      return;
+    }
 
-    if (isWildCard) {
-      setShowColorPicker(true);
-    } else {
-      onPlayCard(selectedCard);
+    try {
+      if (isWildCard) {
+        setShowColorPicker(true);
+      } else {
+        onPlayCard(selectedCard);
+        if (playButtonRef.current) {
+          await bounceSuccess(playButtonRef.current);
+        }
+        onSuccess?.(`Played ${getCardDisplayName(selectedCard)}`);
+      }
+    } catch (error) {
+      if (playButtonRef.current) {
+        await shakeError(playButtonRef.current, { message: 'Failed to play card' });
+      }
+      onError?.('Failed to play card');
     }
   };
 
-  const handleColorSelect = (color: UnoColor) => {
+  const handleColorSelect = async (color: UnoColor) => {
     if (selectedCard) {
-      onPlayCard(selectedCard, color);
+      try {
+        onPlayCard(selectedCard, color);
+        onSuccess?.(`Played ${getCardDisplayName(selectedCard)} - chose ${color}`);
+      } catch (error) {
+        onError?.('Failed to play card');
+      }
     }
     setShowColorPicker(false);
   };
 
-  const handleDrawCard = () => {
-    if (canDrawCard && isMyTurn && !isLoading) {
+  const handleDrawCard = async () => {
+    if (!canDrawCard || !isMyTurn || isLoading) {
+      if (drawButtonRef.current) {
+        await shakeError(drawButtonRef.current, { 
+          message: !isMyTurn ? 'Not your turn' : 'Cannot draw card right now' 
+        });
+      }
+      onError?.(!isMyTurn ? 'Not your turn' : 'Cannot draw card right now');
+      return;
+    }
+
+    try {
       onDrawCard();
+      if (drawButtonRef.current) {
+        await bounceSuccess(drawButtonRef.current);
+      }
+      onSuccess?.('Drew a card');
+    } catch (error) {
+      if (drawButtonRef.current) {
+        await shakeError(drawButtonRef.current, { message: 'Failed to draw card' });
+      }
+      onError?.('Failed to draw card');
     }
   };
 
-  const handleCallUno = () => {
-    if (shouldShowUnoButton && !isLoading) {
+  const handleCallUno = async () => {
+    if (!shouldShowUnoButton || isLoading) {
+      if (unoButtonRef.current) {
+        await shakeError(unoButtonRef.current, { message: 'Cannot call UNO right now' });
+      }
+      onError?.('Cannot call UNO right now');
+      return;
+    }
+
+    try {
       onCallUno();
+      if (unoButtonRef.current) {
+        await bounceSuccess(unoButtonRef.current);
+      }
+      onSuccess?.('UNO called!');
+    } catch (error) {
+      if (unoButtonRef.current) {
+        await shakeError(unoButtonRef.current, { message: 'Failed to call UNO' });
+      }
+      onError?.('Failed to call UNO');
     }
   };
 
@@ -155,6 +225,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
           
           {/* Play Card Button */}
           <button
+            ref={playButtonRef}
             onClick={handlePlayCard}
             disabled={!canPlayCard}
             className={`w-full font-bold py-3 px-4 rounded-lg transition-all duration-200 flex items-center justify-center space-x-2 ${
@@ -166,7 +237,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
           >
             {isLoading ? (
               <>
-                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                <LoadingSpinner size="sm" color="white" />
                 <span>Playing...</span>
               </>
             ) : (
@@ -186,6 +257,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
 
           {/* Draw Card Button */}
           <button
+            ref={drawButtonRef}
             onClick={handleDrawCard}
             disabled={!canDrawCard || !isMyTurn || isLoading}
             className={`w-full font-bold py-3 px-4 rounded-lg transition-all duration-200 flex items-center justify-center space-x-2 ${
@@ -197,7 +269,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
           >
             {isLoading ? (
               <>
-                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                <LoadingSpinner size="sm" color="white" />
                 <span>Drawing...</span>
               </>
             ) : (
@@ -213,6 +285,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
           {/* UNO Button */}
           {shouldShowUnoButton && (
             <button
+              ref={unoButtonRef}
               onClick={handleCallUno}
               disabled={isLoading}
               className={`w-full font-bold py-3 px-4 rounded-lg transition-all duration-200 flex items-center justify-center space-x-2 animate-pulse ${
@@ -224,7 +297,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
             >
               {isLoading ? (
                 <>
-                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-yellow-900"></div>
+                  <LoadingSpinner size="sm" color="secondary" />
                   <span>Calling...</span>
                 </>
               ) : (
