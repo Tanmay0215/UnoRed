@@ -1,128 +1,164 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useGame, gameActions } from '../../contexts/GameContext';
+import { WinnerDisplay } from '../game/WinnerDisplay';
+import { Player, GameSettings } from '../../../shared/types/api';
+import { apiService } from '../../services/apiService';
 
 export const PostGameScreen: React.FC = () => {
   const { state, dispatch } = useGame();
   const { currentUser } = state;
+  const [showWinnerDisplay, setShowWinnerDisplay] = useState(true);
 
   // Mock game results data
-  const mockGameResults = {
-    winner: currentUser?.username || 'Player 1',
-    rankings: [
-      { username: currentUser?.username || 'Player 1', score: 0, place: 1 },
-      { username: 'Opponent', score: 25, place: 2 },
-    ],
-    gameStats: {
-      duration: '5:32',
-      totalCards: 47,
-      specialCards: 12,
+  const mockWinner: Player = {
+    id: currentUser?.id || 'player1',
+    username: currentUser?.username || 'Player 1',
+    avatar: currentUser?.avatar || '/snoo.png',
+    cardCount: 0,
+    hasCalledUno: false,
+    isActive: false
+  };
+
+  const mockPlayerRankings = [
+    {
+      player: mockWinner,
+      finalScore: 0,
+      place: 1,
+      cardsRemaining: 0
+    },
+    {
+      player: {
+        id: 'player2',
+        username: 'Opponent',
+        avatar: '/snoo.png',
+        cardCount: 3,
+        hasCalledUno: false,
+        isActive: false
+      },
+      finalScore: 25,
+      place: 2,
+      cardsRemaining: 3
     }
+  ];
+
+  const mockGameStats = {
+    duration: '5:32',
+    totalCardsPlayed: 47,
+    specialCardsPlayed: 12,
+    totalTurns: 28,
+    longestTurn: '45s',
+    fastestWin: '3:21'
   };
 
   // Navigation functions
-  const handlePlayAgain = () => {
+  const handlePlayAgain = async () => {
+    if (!state.gameState) return;
+    
     dispatch(gameActions.setLoading(true));
-    // This will be connected to actual API in later tasks
-    setTimeout(() => {
+    dispatch(gameActions.setError(null));
+    
+    try {
+      // Requirement 5.5: Preserve the same player group if possible for rematch
+      const currentPlayers = state.gameState.players;
+      const gameSettings: GameSettings = {
+        maxPlayers: currentPlayers.length,
+        isPrivate: false, // Keep it open for the same players to rejoin
+        allowSpectators: true
+      };
+      
+      // Create a new game with the same settings
+      const response = await apiService.createGame(gameSettings);
+      
+      if (response.type === 'game_created') {
+        // Navigate to lobby and show the new game
+        // This allows players to see who's joining the rematch
+        dispatch(gameActions.setCurrentScreen('lobby'));
+        
+        // Update available games to include the new rematch game
+        const currentGames = state.availableGames;
+        const newGame = response.game;
+        dispatch(gameActions.setAvailableGames([newGame, ...currentGames]));
+        
+        // Show success message about rematch with game ID
+        dispatch(gameActions.setError(`Rematch created! Game ID: ${response.gameId}. Share this with other players to join.`));
+      } else {
+        throw new Error('Failed to create rematch game');
+      }
+    } catch (error) {
+      dispatch(gameActions.setError(
+        error instanceof Error ? error.message : 'Failed to create rematch. Please try again.'
+      ));
+    } finally {
       dispatch(gameActions.setLoading(false));
-      dispatch(gameActions.setCurrentScreen('game'));
-      dispatch(gameActions.resetGameState());
-    }, 1000);
+    }
   };
 
   const handleReturnToLobby = () => {
+    // Requirement 5.4: Show options to return to lobby
     dispatch(gameActions.setCurrentScreen('lobby'));
     dispatch(gameActions.resetGameState());
+    dispatch(gameActions.setError(null));
   };
 
   const handleCreateNewGame = () => {
+    // Requirement 5.4: Show options to create new game
     dispatch(gameActions.setCurrentScreen('lobby'));
     dispatch(gameActions.resetGameState());
+    dispatch(gameActions.setError(null));
+    
+    // Could potentially pre-fill create game form or show create game modal
+    // For now, navigate to lobby where user can create a new game
   };
 
-  const isWinner = mockGameResults.winner === currentUser?.username;
+  const handleWinnerDisplayComplete = () => {
+    setShowWinnerDisplay(false);
+  };
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-4">
-      <div className="max-w-2xl w-full space-y-8">
-        {/* Winner Announcement */}
-        <div className="text-center space-y-4">
-          <div className="text-6xl mb-4">
-            {isWinner ? '🎉' : '🎮'}
-          </div>
-          <h1 className={`text-4xl font-bold ${isWinner ? 'text-green-500' : 'text-reddit-orange'}`}>
-            {isWinner ? 'Congratulations!' : 'Game Over'}
-          </h1>
-          <p className="text-xl text-game-text-muted">
-            {isWinner 
-              ? 'You won the game!' 
-              : `${mockGameResults.winner} won the game!`
-            }
-          </p>
-        </div>
+      {/* Winner Display Overlay */}
+      {showWinnerDisplay && (
+        <WinnerDisplay
+          winner={mockWinner}
+          playerRankings={mockPlayerRankings}
+          gameStats={mockGameStats}
+          {...(currentUser?.id && { currentUserId: currentUser.id })}
+          onAnimationComplete={handleWinnerDisplayComplete}
+        />
+      )}
 
-        {/* Game Results */}
-        <div className="bg-reddit-card rounded-lg p-6 shadow-lg">
-          <h2 className="text-2xl font-semibold mb-4 text-reddit-orange">
-            Final Results
-          </h2>
-          
-          {/* Player Rankings */}
-          <div className="space-y-3 mb-6">
-            {mockGameResults.rankings.map((player) => (
-              <div
-                key={player.username}
-                className={`flex justify-between items-center p-3 rounded-lg ${
-                  player.username === currentUser?.username 
-                    ? 'bg-reddit-orange bg-opacity-20 border border-reddit-orange' 
-                    : 'bg-gray-100'
-                }`}
-              >
-                <div className="flex items-center space-x-3">
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-bold ${
-                    player.place === 1 ? 'bg-yellow-500' :
-                    player.place === 2 ? 'bg-gray-400' :
-                    'bg-orange-400'
-                  }`}>
-                    {player.place}
-                  </div>
-                  <span className="font-semibold">{player.username}</span>
-                  {player.username === currentUser?.username && (
-                    <span className="text-sm text-reddit-orange">(You)</span>
+      <div className="max-w-2xl w-full space-y-8">
+        {/* Previous Game Players - for rematch context */}
+        {state.gameState && state.gameState.players.length > 1 && (
+          <div className="bg-reddit-card rounded-lg p-4 shadow-lg">
+            <h3 className="text-lg font-semibold mb-3 text-reddit-text">
+              Previous Game Players
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {state.gameState.players.map((player) => (
+                <div
+                  key={player.id}
+                  className="flex items-center space-x-2 bg-reddit-surface px-3 py-2 rounded-lg"
+                >
+                  <img
+                    src={player.avatar || '/snoo.png'}
+                    alt={`${player.username}'s avatar`}
+                    className="w-6 h-6 rounded-full"
+                  />
+                  <span className="text-sm font-medium text-reddit-text">
+                    {player.username}
+                  </span>
+                  {player.id === currentUser?.id && (
+                    <span className="text-xs text-reddit-orange">(You)</span>
                   )}
                 </div>
-                <div className="text-right">
-                  <div className="font-semibold">{player.score} points</div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Game Statistics */}
-          <div className="border-t pt-4">
-            <h3 className="text-lg font-semibold mb-3">Game Statistics</h3>
-            <div className="grid grid-cols-3 gap-4 text-center">
-              <div>
-                <div className="text-2xl font-bold text-reddit-orange">
-                  {mockGameResults.gameStats.duration}
-                </div>
-                <div className="text-sm text-game-text-muted">Duration</div>
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-reddit-orange">
-                  {mockGameResults.gameStats.totalCards}
-                </div>
-                <div className="text-sm text-game-text-muted">Cards Played</div>
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-reddit-orange">
-                  {mockGameResults.gameStats.specialCards}
-                </div>
-                <div className="text-sm text-game-text-muted">Special Cards</div>
-              </div>
+              ))}
             </div>
+            <p className="text-xs text-reddit-text-secondary mt-2">
+              These players can join your rematch
+            </p>
           </div>
-        </div>
+        )}
 
         {/* Action Buttons */}
         <div className="bg-reddit-card rounded-lg p-6 shadow-lg">
@@ -130,39 +166,83 @@ export const PostGameScreen: React.FC = () => {
             What's Next?
           </h2>
           
+          {/* Error display */}
+          {state.error && (
+            <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg">
+              {state.error}
+            </div>
+          )}
+          
           <div className="space-y-3">
+            {/* Requirement 5.3: "Play Again" button for rematch */}
             <button
               onClick={handlePlayAgain}
-              className="w-full bg-reddit-orange hover:bg-reddit-orange-dark text-white font-bold py-3 px-6 rounded-lg transition-colors duration-200"
+              disabled={state.isLoading}
+              className="w-full bg-reddit-orange hover:bg-reddit-orange-dark disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-bold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center"
             >
-              Play Again
+              {state.isLoading ? (
+                <>
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
+                  Creating Rematch...
+                </>
+              ) : (
+                <>
+                  🔄 Play Again
+                  {state.gameState && (
+                    <span className="ml-2 text-sm opacity-90">
+                      (with same players)
+                    </span>
+                  )}
+                </>
+              )}
             </button>
             
+            {/* Requirement 5.4: Create new game option */}
             <button
               onClick={handleCreateNewGame}
-              className="w-full bg-reddit-blue hover:bg-reddit-blue-dark text-white font-bold py-3 px-6 rounded-lg transition-colors duration-200"
+              disabled={state.isLoading}
+              className="w-full bg-reddit-blue hover:bg-reddit-blue-dark disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-bold py-3 px-6 rounded-lg transition-colors duration-200"
             >
-              Create New Game
+              ➕ Create New Game
             </button>
             
+            {/* Requirement 5.4: Return to lobby option */}
             <button
               onClick={handleReturnToLobby}
-              className="w-full bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-6 rounded-lg transition-colors duration-200"
+              disabled={state.isLoading}
+              className="w-full bg-gray-500 hover:bg-gray-600 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-bold py-3 px-6 rounded-lg transition-colors duration-200"
             >
-              Return to Lobby
+              🏠 Return to Lobby
             </button>
+          </div>
+          
+          {/* Help text for rematch functionality */}
+          {state.gameState && (
+            <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+              <p className="text-sm text-blue-800">
+                <strong>💡 Tip:</strong> "Play Again" will create a rematch game. 
+                Share the game ID with the same players so they can join and continue playing together.
+              </p>
+            </div>
+          )}
+          
+          {/* Additional context for post-game actions */}
+          <div className="mt-4 text-center">
+            <p className="text-xs text-reddit-text-secondary">
+              Choose your next action to continue your UNO experience
+            </p>
           </div>
         </div>
 
-        {/* Celebration Animation for Winners */}
-        {isWinner && (
+        {/* Show Winner Display Again Button */}
+        {!showWinnerDisplay && (
           <div className="text-center">
-            <div className="animate-bounce text-4xl">
-              🏆
-            </div>
-            <p className="text-sm text-game-text-muted mt-2">
-              Great job! You're a UNO champion!
-            </p>
+            <button
+              onClick={() => setShowWinnerDisplay(true)}
+              className="bg-game-surface hover:bg-reddit-orange text-game-text hover:text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200"
+            >
+              🏆 Show Results Again
+            </button>
           </div>
         )}
       </div>

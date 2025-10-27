@@ -112,14 +112,23 @@ body {
 .bg-reddit-orange { background-color: var(--reddit-orange); }
 .bg-reddit-blue { background-color: var(--reddit-blue); }
 .bg-reddit-card { background-color: var(--game-surface); }
+.bg-reddit-surface { background-color: var(--reddit-gray-100); }
 .bg-reddit-orange-dark { background-color: #e03e00; }
 .bg-reddit-blue-dark { background-color: #0066b3; }
 .text-reddit-orange { color: var(--reddit-orange); }
 .text-reddit-blue { color: var(--reddit-blue); }
+.text-reddit-text { color: var(--game-text); }
+.text-reddit-text-secondary { color: var(--game-text-muted); }
 .text-game-text { color: var(--game-text); }
 .text-game-text-muted { color: var(--game-text-muted); }
 .bg-game-background { background-color: var(--game-background); }
+.bg-game-surface { background-color: var(--game-surface); }
 .border-reddit-border { border-color: var(--game-border); }
+
+/* Dark theme overrides for Reddit surface */
+[data-theme="dark"] .bg-reddit-surface {
+  background-color: var(--reddit-gray-700);
+}
 
 /* Game-specific utilities */
 .card-aspect {

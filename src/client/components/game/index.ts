@@ -6,3 +6,4 @@ export { PlayerIndicator } from './PlayerIndicator';
 export { PlayerHand } from './PlayerHand';
 export { ActionPanel } from './ActionPanel';
 export { GameStatus } from './GameStatus';
+export { WinnerDisplay } from './WinnerDisplay';
