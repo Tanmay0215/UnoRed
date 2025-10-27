@@ -41,17 +41,61 @@ type GameAction =
   | { type: 'SET_SHOW_UNO_BUTTON'; payload: boolean }
   | { type: 'RESET_GAME_STATE' };
 
+// Mock data for development
+const mockUser = {
+  id: 'user-1',
+  username: 'RedditUser123',
+  avatar: 'https://www.redditstatic.com/avatars/defaults/v2/avatar_default_1.png'
+};
+
+const mockPlayerHand: Card[] = [
+  { id: 'card-1', type: 'number', color: 'red', value: 7 },
+  { id: 'card-2', type: 'number', color: 'blue', value: 3 },
+  { id: 'card-3', type: 'skip', color: 'green' },
+  { id: 'card-4', type: 'wild', color: null },
+  { id: 'card-5', type: 'number', color: 'yellow', value: 9 },
+];
+
+const mockAvailableGames: GameLobby[] = [
+  {
+    id: 'game-1',
+    hostId: 'host-1',
+    hostUsername: 'GameMaster',
+    players: [
+      { id: 'host-1', username: 'GameMaster', avatar: '', cardCount: 0, hasCalledUno: false, isActive: true },
+      { id: 'player-2', username: 'Player2', avatar: '', cardCount: 0, hasCalledUno: false, isActive: false },
+    ],
+    settings: { maxPlayers: 4, isPrivate: false, allowSpectators: true },
+    status: 'waiting',
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 'game-2',
+    hostId: 'host-2',
+    hostUsername: 'UnoChamp',
+    players: [
+      { id: 'host-2', username: 'UnoChamp', avatar: '', cardCount: 0, hasCalledUno: false, isActive: true },
+      { id: 'player-3', username: 'Player3', avatar: '', cardCount: 0, hasCalledUno: false, isActive: false },
+      { id: 'player-4', username: 'Player4', avatar: '', cardCount: 0, hasCalledUno: false, isActive: false },
+      { id: 'player-5', username: 'Player5', avatar: '', cardCount: 0, hasCalledUno: false, isActive: false },
+    ],
+    settings: { maxPlayers: 4, isPrivate: false, allowSpectators: true },
+    status: 'full',
+    createdAt: new Date().toISOString(),
+  },
+];
+
 // Initial state
 const initialState: GameContextState = {
   gameState: null,
-  playerHand: [],
-  availableGames: [],
-  currentUser: null,
+  playerHand: mockPlayerHand,
+  availableGames: mockAvailableGames,
+  currentUser: mockUser,
   selectedCard: null,
   isLoading: false,
   error: null,
   currentScreen: 'lobby',
-  isMyTurn: false,
+  isMyTurn: true, // Set to true for demo purposes
   playableCards: [],
   showColorPicker: false,
   showUnoButton: false,

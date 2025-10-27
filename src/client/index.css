@@ -105,8 +105,15 @@ body {
 /* Reddit theme utilities */
 .bg-reddit-orange { background-color: var(--reddit-orange); }
 .bg-reddit-blue { background-color: var(--reddit-blue); }
+.bg-reddit-card { background-color: var(--game-surface); }
+.bg-reddit-orange-dark { background-color: #e03e00; }
+.bg-reddit-blue-dark { background-color: #0066b3; }
 .text-reddit-orange { color: var(--reddit-orange); }
 .text-reddit-blue { color: var(--reddit-blue); }
+.text-game-text { color: var(--game-text); }
+.text-game-text-muted { color: var(--game-text-muted); }
+.bg-game-background { background-color: var(--game-background); }
+.border-reddit-border { border-color: var(--game-border); }
 
 /* Game-specific utilities */
 .card-aspect {
@@ -200,8 +207,9 @@ body {
 }
 
 /* Focus styles for accessibility */
-.focus-ring {
-  @apply focus:outline-none focus:ring-2 focus:ring-reddit-orange focus:ring-offset-2 focus:ring-offset-gray-800;
+.focus-ring:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--reddit-orange), 0 0 0 4px rgba(255, 69, 0, 0.2);
 }
 
 /* Loading spinner */
