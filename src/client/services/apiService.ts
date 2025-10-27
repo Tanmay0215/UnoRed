@@ -13,40 +13,215 @@ import {
   UnoColor,
 } from '../../shared/types/api';
 
+// Request/Response interceptor types
+type RequestInterceptor = (config: RequestInit & { url: string }) => RequestInit & { url: string };
+type ResponseInterceptor = (response: Response) => Response | Promise<Response>;
+type ErrorInterceptor = (error: Error) => Error | Promise<Error>;
+
+// Retry configuration
+interface RetryConfig {
+  maxRetries: number;
+  retryDelay: number;
+  retryCondition: (error: Error, attempt: number) => boolean;
+}
+
+// API Service configuration
+interface ApiServiceConfig {
+  baseUrl: string;
+  timeout: number;
+  retryConfig: RetryConfig;
+}
+
 class ApiService {
   private baseUrl = '/api';
+  private timeout = 30000; // 30 seconds
+  private retryConfig: RetryConfig = {
+    maxRetries: 3,
+    retryDelay: 1000, // 1 second base delay
+    retryCondition: (error: Error, attempt: number) => {
+      // Retry on network errors or 5xx server errors
+      const isNetworkError = error.message.includes('fetch') || error.message.includes('network');
+      const isServerError = error.message.includes('HTTP 5');
+      const shouldRetry = (isNetworkError || isServerError) && attempt < this.retryConfig.maxRetries;
+      
+      console.log(`Retry condition check - attempt ${attempt}, error: ${error.message}, shouldRetry: ${shouldRetry}`);
+      return shouldRetry;
+    },
+  };
+
+  // Interceptor arrays
+  private requestInterceptors: RequestInterceptor[] = [];
+  private responseInterceptors: ResponseInterceptor[] = [];
+  private errorInterceptors: ErrorInterceptor[] = [];
+
+  constructor(config?: Partial<ApiServiceConfig>) {
+    if (config) {
+      this.baseUrl = config.baseUrl || this.baseUrl;
+      this.timeout = config.timeout || this.timeout;
+      this.retryConfig = { ...this.retryConfig, ...config.retryConfig };
+    }
+
+    // Add default request interceptor for logging
+    this.addRequestInterceptor((config) => {
+      console.log(`API Request: ${config.method || 'GET'} ${config.url}`);
+      return config;
+    });
+
+    // Add default response interceptor for logging
+    this.addResponseInterceptor((response) => {
+      console.log(`API Response: ${response.status} ${response.url}`);
+      return response;
+    });
+
+    // Add default error interceptor for logging and Reddit-specific error handling
+    this.addErrorInterceptor((error) => {
+      console.error('API Error:', error.message);
+      
+      // Handle Reddit/Devvit specific errors
+      if (error.message.includes('401') || error.message.includes('Unauthorized')) {
+        console.warn('User authentication expired or invalid');
+      } else if (error.message.includes('403') || error.message.includes('Forbidden')) {
+        console.warn('User does not have permission for this action');
+      } else if (error.message.includes('429') || error.message.includes('Too Many Requests')) {
+        console.warn('Rate limit exceeded, please slow down requests');
+      } else if (error.message.includes('503') || error.message.includes('Service Unavailable')) {
+        console.warn('Reddit services temporarily unavailable');
+      }
+      
+      return error;
+    });
+  }
 
   /**
-   * Generic fetch wrapper with error handling
+   * Add request interceptor
+   */
+  addRequestInterceptor(interceptor: RequestInterceptor): void {
+    this.requestInterceptors.push(interceptor);
+  }
+
+  /**
+   * Add response interceptor
+   */
+  addResponseInterceptor(interceptor: ResponseInterceptor): void {
+    this.responseInterceptors.push(interceptor);
+  }
+
+  /**
+   * Add error interceptor
+   */
+  addErrorInterceptor(interceptor: ErrorInterceptor): void {
+    this.errorInterceptors.push(interceptor);
+  }
+
+  /**
+   * Sleep utility for retry delays
+   */
+  private sleep(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  /**
+   * Calculate exponential backoff delay
+   */
+  private calculateRetryDelay(attempt: number): number {
+    return this.retryConfig.retryDelay * Math.pow(2, attempt - 1);
+  }
+
+  /**
+   * Generic fetch wrapper with interceptors, timeout, and retry logic
    */
   private async fetchApi<T>(
     endpoint: string,
     options: RequestInit = {}
   ): Promise<T> {
-    try {
-      const response = await fetch(`${this.baseUrl}${endpoint}`, {
-        headers: {
-          'Content-Type': 'application/json',
-          ...options.headers,
-        },
-        ...options,
-      });
+    let attempt = 0;
+    let lastError: Error;
 
-      if (!response.ok) {
-        const errorData: ErrorResponse = await response.json().catch(() => ({
-          type: 'error',
-          message: `HTTP ${response.status}: ${response.statusText}`,
-        }));
-        throw new Error(errorData.message);
-      }
+    while (attempt <= this.retryConfig.maxRetries) {
+      attempt++;
+      
+      try {
+        // Prepare request config
+        let requestConfig: RequestInit & { url: string } = {
+          url: `${this.baseUrl}${endpoint}`,
+          headers: {
+            'Content-Type': 'application/json',
+            ...options.headers,
+          },
+          ...options,
+        };
 
-      return await response.json();
-    } catch (error) {
-      if (error instanceof Error) {
-        throw error;
+        // Apply request interceptors
+        for (const interceptor of this.requestInterceptors) {
+          requestConfig = interceptor(requestConfig);
+        }
+
+        // Create AbortController for timeout
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), this.timeout);
+
+        // Make the request
+        let response = await fetch(requestConfig.url, {
+          ...requestConfig,
+          signal: controller.signal,
+        });
+
+        // Clear timeout
+        clearTimeout(timeoutId);
+
+        // Apply response interceptors
+        for (const interceptor of this.responseInterceptors) {
+          response = await interceptor(response);
+        }
+
+        // Handle HTTP errors
+        if (!response.ok) {
+          const errorData: ErrorResponse = await response.json().catch(() => ({
+            type: 'error',
+            message: `HTTP ${response.status}: ${response.statusText}`,
+            code: `HTTP_${response.status}`,
+          }));
+          
+          const error = new Error(errorData.message);
+          
+          // Apply error interceptors
+          let processedError = error;
+          for (const interceptor of this.errorInterceptors) {
+            processedError = await interceptor(processedError);
+          }
+          
+          throw processedError;
+        }
+
+        // Parse and return successful response
+        return await response.json();
+
+      } catch (error) {
+        const apiError = error instanceof Error ? error : new Error('An unexpected error occurred');
+        
+        // Apply error interceptors
+        let processedError = apiError;
+        for (const interceptor of this.errorInterceptors) {
+          processedError = await interceptor(processedError);
+        }
+        
+        lastError = processedError;
+
+        // Check if we should retry
+        if (this.retryConfig.retryCondition(processedError, attempt)) {
+          const delay = this.calculateRetryDelay(attempt);
+          console.log(`Retrying request in ${delay}ms (attempt ${attempt}/${this.retryConfig.maxRetries})`);
+          await this.sleep(delay);
+          continue;
+        }
+
+        // No more retries, throw the error
+        throw processedError;
       }
-      throw new Error('An unexpected error occurred');
     }
+
+    // This should never be reached, but TypeScript requires it
+    throw lastError!;
   }
 
   /**
@@ -137,6 +312,47 @@ class ApiService {
     return this.fetchApi<GameStateResponse>(`/games/${gameId}/start`, {
       method: 'POST',
     });
+  }
+
+  /**
+   * Health check endpoint
+   */
+  async healthCheck(): Promise<{ status: string; timestamp: string }> {
+    return this.fetchApi<{ status: string; timestamp: string }>('/health');
+  }
+
+  /**
+   * Configure retry settings
+   */
+  configureRetry(config: Partial<RetryConfig>): void {
+    this.retryConfig = { ...this.retryConfig, ...config };
+  }
+
+  /**
+   * Set request timeout
+   */
+  setTimeout(timeout: number): void {
+    this.timeout = timeout;
+  }
+
+  /**
+   * Clear all interceptors
+   */
+  clearInterceptors(): void {
+    this.requestInterceptors.length = 0;
+    this.responseInterceptors.length = 0;
+    this.errorInterceptors.length = 0;
+  }
+
+  /**
+   * Get current configuration
+   */
+  getConfig(): { baseUrl: string; timeout: number; retryConfig: RetryConfig } {
+    return {
+      baseUrl: this.baseUrl,
+      timeout: this.timeout,
+      retryConfig: { ...this.retryConfig },
+    };
   }
 }
 

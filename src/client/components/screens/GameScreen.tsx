@@ -1,11 +1,13 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useGame, gameActions } from '../../contexts/GameContext';
+import { useGameApi } from '../../hooks/useGameApi';
 import { GameBoard } from '../game/GameBoard';
 import { PlayerHand } from '../game/PlayerHand';
 import { ActionPanel } from '../game/ActionPanel';
 import { GameStatus } from '../game/GameStatus';
 import { getPlayableCards } from '../../../shared/utils/gameUtils';
 import { useOrientation } from '../../hooks/useOrientation';
+import { Card, UnoColor } from '../../../shared/types/api';
 
 export const GameScreen: React.FC = () => {
   const { state, dispatch } = useGame();
@@ -17,91 +19,120 @@ export const GameScreen: React.FC = () => {
     selectedCard, 
     currentUser, 
     isLoading,
-    playableCards 
+    playableCards,
+    error 
   } = state;
 
-  // Mock function to simulate playing a card
-  const handlePlayCard = (card: any, _selectedColor?: any) => {
-    if (!card) return;
+  const {
+    playCard,
+    drawCard,
+    callUno,
+    leaveGame,
+    refreshGameState,
+    clearError,
+  } = useGameApi();
+
+  // Handle playing a card
+  const handlePlayCard = async (card: Card, selectedColor?: UnoColor) => {
+    if (!card || !gameState) return;
     
-    dispatch(gameActions.setLoading(true));
-    // This will be connected to actual API in later tasks
-    setTimeout(() => {
-      dispatch(gameActions.setLoading(false));
-      dispatch(gameActions.setSelectedCard(null));
-    }, 500);
+    try {
+      await playCard(card, selectedColor);
+    } catch (error) {
+      console.error('Failed to play card:', error);
+    }
   };
 
-  // Mock function to simulate drawing a card
-  const handleDrawCard = () => {
-    dispatch(gameActions.setLoading(true));
-    // This will be connected to actual API in later tasks
-    setTimeout(() => {
-      dispatch(gameActions.setLoading(false));
-    }, 500);
+  // Handle drawing a card
+  const handleDrawCard = async () => {
+    if (!gameState) return;
+    
+    try {
+      await drawCard();
+    } catch (error) {
+      console.error('Failed to draw card:', error);
+    }
   };
 
-  // Mock function to simulate calling UNO
-  const handleCallUno = () => {
-    dispatch(gameActions.setLoading(true));
-    // This will be connected to actual API in later tasks
-    setTimeout(() => {
-      dispatch(gameActions.setLoading(false));
-    }, 500);
+  // Handle calling UNO
+  const handleCallUno = async () => {
+    if (!gameState) return;
+    
+    try {
+      await callUno();
+    } catch (error) {
+      console.error('Failed to call UNO:', error);
+    }
   };
 
-  // Mock function to return to lobby
-  const handleReturnToLobby = () => {
-    dispatch(gameActions.setCurrentScreen('lobby'));
-    dispatch(gameActions.resetGameState());
+  // Handle leaving the game
+  const handleReturnToLobby = async () => {
+    if (!gameState) {
+      dispatch(gameActions.setCurrentScreen('lobby'));
+      return;
+    }
+    
+    try {
+      await leaveGame(gameState.id);
+    } catch (error) {
+      console.error('Failed to leave game:', error);
+      // Force return to lobby even if API call fails
+      dispatch(gameActions.setCurrentScreen('lobby'));
+      dispatch(gameActions.resetGameState());
+    }
   };
 
-  // Mock function to simulate game ending
-  const handleEndGame = () => {
+  // Handle game ending (when game phase is finished)
+  const handleGameEnd = () => {
     dispatch(gameActions.setCurrentScreen('post-game'));
   };
 
+  // Check if game has ended
+  useEffect(() => {
+    if (gameState?.gamePhase === 'finished') {
+      handleGameEnd();
+    }
+  }, [gameState?.gamePhase]);
+
   // Handle card selection
-  const handleCardSelect = (card: any) => {
+  const handleCardSelect = (card: Card) => {
     dispatch(gameActions.setSelectedCard(card));
   };
 
-  // Create mock game state if none exists
-  const mockGameState = gameState || {
-    id: 'mock-game',
-    players: [
-      { 
-        id: currentUser?.id || 'user-1', 
-        username: currentUser?.username || 'You', 
-        avatar: currentUser?.avatar || '', 
-        cardCount: playerHand.length, 
-        hasCalledUno: false, 
-        isActive: true 
-      },
-      { 
-        id: 'opponent-1', 
-        username: 'Opponent', 
-        avatar: '', 
-        cardCount: 5, 
-        hasCalledUno: false, 
-        isActive: true 
-      }
-    ],
-    currentPlayerIndex: isMyTurn ? 0 : 1,
-    direction: 'clockwise' as const,
-    discardPile: [{ id: 'top-card', type: 'number' as const, color: 'red' as const, value: 7 }],
-    drawPileCount: 42,
-    currentColor: 'red' as const,
-    gamePhase: 'playing' as const
-  };
-
-  // Calculate playable cards if not already set
-  const topCard = mockGameState.discardPile[mockGameState.discardPile.length - 1];
+  // Calculate playable cards
+  const topCard = gameState?.discardPile[gameState.discardPile.length - 1];
   const currentPlayableCards = playableCards.length > 0 
     ? playableCards 
-    : topCard
-      ? getPlayableCards(playerHand, topCard, mockGameState.currentColor)
-      : playerHand;
+    : (topCard && gameState)
+      ? getPlayableCards(playerHand, topCard, gameState.currentColor)
+      : [];
+
+  // Update playable cards when game state changes
+  useEffect(() => {
+    if (gameState && topCard) {
+      const newPlayableCards = getPlayableCards(playerHand, topCard, gameState.currentColor);
+      dispatch(gameActions.setPlayableCards(newPlayableCards));
+    }
+  }, [gameState, playerHand, topCard, dispatch]);
+
+  // Show loading screen if no game state
+  if (!gameState) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-game-background">
+        <div className="text-center space-y-4">
+          <div className="w-16 h-16 border-4 border-reddit-orange border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <h2 className="text-xl font-semibold text-game-text">Loading Game...</h2>
+          <p className="text-game-text-muted">Please wait while we load your game</p>
+          <button
+            onClick={handleReturnToLobby}
+            className="bg-gray-500 hover:bg-gray-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200"
+          >
+            Return to Lobby
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`min-h-screen flex flex-col transition-all duration-300 ${
@@ -119,26 +150,49 @@ export const GameScreen: React.FC = () => {
           </h1>
           <div className="flex gap-2">
             <button
+              onClick={refreshGameState}
+              disabled={isLoading}
+              className={`bg-blue-500 hover:bg-blue-600 text-white font-bold rounded transition-colors duration-200 touch-target disabled:opacity-50 ${
+                orientation === 'landscape' ? 'py-1 px-2 text-sm' : 'py-2 px-4'
+              }`}
+              style={{ minHeight: '44px' }}
+              title="Refresh game state"
+            >
+              {isLoading ? (
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              ) : (
+                'Refresh'
+              )}
+            </button>
+            <button
               onClick={handleReturnToLobby}
-              className={`bg-gray-500 hover:bg-gray-600 text-white font-bold rounded transition-colors duration-200 touch-target ${
+              disabled={isLoading}
+              className={`bg-gray-500 hover:bg-gray-600 text-white font-bold rounded transition-colors duration-200 touch-target disabled:opacity-50 ${
                 orientation === 'landscape' ? 'py-1 px-2 text-sm' : 'py-2 px-4'
               }`}
               style={{ minHeight: '44px' }}
             >
               Leave
             </button>
-            <button
-              onClick={handleEndGame}
-              className={`bg-red-500 hover:bg-red-600 text-white font-bold rounded transition-colors duration-200 touch-target ${
-                orientation === 'landscape' ? 'py-1 px-2 text-sm' : 'py-2 px-4'
-              }`}
-              style={{ minHeight: '44px' }}
-            >
-              End Game
-            </button>
           </div>
         </div>
       </div>
+
+      {/* Error Display */}
+      {error && (
+        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded animate-shake flex items-center justify-between">
+          <span>{error}</span>
+          <button
+            onClick={clearError}
+            className="text-red-700 hover:text-red-900 ml-4"
+            aria-label="Dismiss error"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      )}
 
       {/* Responsive Layout Based on Orientation and Screen Size */}
       {orientation === 'landscape' ? (
@@ -146,14 +200,14 @@ export const GameScreen: React.FC = () => {
         <div className="flex-1 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-2">
           {/* Game Board - Takes most space */}
           <div className="md:col-span-2 lg:col-span-2">
-            <GameBoard gameState={mockGameState} />
+            <GameBoard gameState={gameState} />
           </div>
 
           {/* Side Panel - Game Status + Actions */}
           <div className="md:col-span-1 lg:col-span-2 space-y-2">
             <div className="lg:grid lg:grid-cols-2 lg:gap-2 space-y-2 lg:space-y-0">
               <GameStatus 
-                gameState={mockGameState}
+                gameState={gameState}
                 {...(currentUser?.id && { currentUserId: currentUser.id })}
               />
               <ActionPanel
@@ -161,8 +215,8 @@ export const GameScreen: React.FC = () => {
                 isMyTurn={isMyTurn}
                 isLoading={isLoading}
                 playerHandCount={playerHand.length}
-                hasCalledUno={false}
-                canDrawCard={true}
+                hasCalledUno={currentUser ? gameState.players.find(p => p.id === currentUser.id)?.hasCalledUno || false : false}
+                canDrawCard={isMyTurn && !selectedCard}
                 onPlayCard={handlePlayCard}
                 onDrawCard={handleDrawCard}
                 onCallUno={handleCallUno}
@@ -177,14 +231,14 @@ export const GameScreen: React.FC = () => {
           {/* Left Sidebar - Game Status (Desktop) */}
           <div className="hidden lg:block">
             <GameStatus 
-              gameState={mockGameState}
+              gameState={gameState}
               {...(currentUser?.id && { currentUserId: currentUser.id })}
             />
           </div>
 
           {/* Center - Game Board */}
           <div className="lg:col-span-2">
-            <GameBoard gameState={mockGameState} />
+            <GameBoard gameState={gameState} />
           </div>
 
           {/* Right Sidebar - Action Panel (Desktop) */}
@@ -194,8 +248,8 @@ export const GameScreen: React.FC = () => {
               isMyTurn={isMyTurn}
               isLoading={isLoading}
               playerHandCount={playerHand.length}
-              hasCalledUno={false}
-              canDrawCard={true}
+              hasCalledUno={currentUser ? gameState.players.find(p => p.id === currentUser.id)?.hasCalledUno || false : false}
+              canDrawCard={isMyTurn && !selectedCard}
               onPlayCard={handlePlayCard}
               onDrawCard={handleDrawCard}
               onCallUno={handleCallUno}
@@ -209,7 +263,7 @@ export const GameScreen: React.FC = () => {
         <div className="lg:hidden space-y-4">
           {/* Game Status (Mobile Portrait) */}
           <GameStatus 
-            gameState={mockGameState}
+            gameState={gameState}
             {...(currentUser?.id && { currentUserId: currentUser.id })}
           />
 
@@ -219,8 +273,8 @@ export const GameScreen: React.FC = () => {
             isMyTurn={isMyTurn}
             isLoading={isLoading}
             playerHandCount={playerHand.length}
-            hasCalledUno={false}
-            canDrawCard={true}
+            hasCalledUno={currentUser ? gameState.players.find(p => p.id === currentUser.id)?.hasCalledUno || false : false}
+            canDrawCard={isMyTurn && !selectedCard}
             onPlayCard={handlePlayCard}
             onDrawCard={handleDrawCard}
             onCallUno={handleCallUno}
@@ -237,7 +291,7 @@ export const GameScreen: React.FC = () => {
           onCardSelect={handleCardSelect}
           isMyTurn={isMyTurn}
           {...(topCard && { topCard })}
-          currentColor={mockGameState.currentColor}
+          currentColor={gameState.currentColor}
         />
       </div>
     </div>

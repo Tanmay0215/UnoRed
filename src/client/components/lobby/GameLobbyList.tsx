@@ -1,5 +1,6 @@
 import React from 'react';
 import { GameLobby } from '../../../shared/types/api';
+import { LoadingSpinner } from '../ui/LoadingSpinner';
 
 interface GameLobbyListProps {
   games: GameLobby[];
@@ -140,7 +141,7 @@ export const GameLobbyList: React.FC<GameLobbyListProps> = ({
                   >
                     {isLoading ? (
                       <div className="flex items-center gap-2">
-                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                        <LoadingSpinner size="sm" color="white" />
                         <span>Joining...</span>
                       </div>
                     ) : (
