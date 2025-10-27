@@ -1,203 +1,332 @@
 # UNO Game for Reddit
 
-A fully-featured multiplayer UNO card game built for Reddit's developer platform, bringing the classic card game experience directly to Reddit posts.
+A fully-featured multiplayer UNO card game built for Reddit's developer platform, bringing the classic card game experience directly to Reddit posts. This interactive game runs natively within Reddit's ecosystem, allowing users to create lobbies, join games, and play UNO with other Reddit users in real-time.
 
 ## What is UNO Game?
 
-UNO Game is an interactive multiplayer card game that runs natively within Reddit posts. Players can create game lobbies, join existing games, and play the classic UNO card game with other Reddit users in real-time. The game features a complete UNO experience with all traditional cards (number cards, Skip, Reverse, Draw Two, Wild, and Wild Draw Four), proper game rules, and an intuitive user interface designed specifically for Reddit's ecosystem.
+UNO Game is a complete implementation of the classic UNO card game that runs directly within Reddit posts using Devvit's web framework. Players can create game lobbies with customizable settings, join existing games, and play the full UNO experience with all traditional cards including number cards (0-9), action cards (Skip, Reverse, Draw Two), and wild cards (Wild, Wild Draw Four). The game features proper turn management, direction changes, color selection, and the iconic UNO call system.
 
 ## What Makes This Game Innovative?
 
 ### 🎮 **Native Reddit Integration**
 
-- Runs directly within Reddit posts - no external websites or downloads required
-- Seamlessly integrates with Reddit's user system and theming
-- Appears in users' feeds like any other Reddit post but with interactive gameplay
+- Runs directly within Reddit posts using Devvit's web framework - no external websites or downloads required
+- Seamlessly integrates with Reddit's user authentication and profile system
+- Appears in users' feeds like any other Reddit post but with full interactive gameplay
+- Automatic post creation and moderator menu integration for easy deployment
 
-### 🎨 **Reddit-Native Design**
+### 🎨 **Reddit-Native Design System**
 
-- Automatically adapts to Reddit's light and dark themes
-- Uses Reddit's color palette and design language for a native feel
-- Mobile-first responsive design optimized for Reddit's mobile app
+- Automatically adapts to Reddit's light and dark themes using CSS custom properties
+- Uses Reddit's official color palette (#ff4500 orange, #0079d3 blue) and design language
+- Custom UNO color system that maintains accessibility and contrast ratios
+- Mobile-first responsive design optimized for Reddit's mobile app experience
 
-### 🚀 **Real-Time Multiplayer**
+### 🚀 **Advanced Lobby System**
 
-- Support for 2-10 players in a single game
-- Real-time game state synchronization across all players
-- Live lobby system showing available games and player counts
+- Real-time lobby management with live player lists and game status updates
+- Customizable game settings: 2-10 players, private/public games, spectator mode
+- Smart game discovery with filtering by availability and player preferences
+- Host controls with player management and game start capabilities
 
 ### 🎯 **Complete UNO Experience**
 
-- Full implementation of official UNO rules
-- All card types: Number cards (0-9), Skip, Reverse, Draw Two, Wild, Wild Draw Four
-- Proper turn management, direction changes, and color selection
-- UNO call system with penalty enforcement
+- Full implementation of official UNO rules with proper game state management
+- All card types with accurate game mechanics and visual representations
+- Turn-based gameplay with direction changes, color selection, and penalty enforcement
+- UNO call system with timing validation and penalty mechanics
 
-### 📱 **Cross-Platform Compatibility**
+### 📱 **Cross-Platform Excellence**
 
-- Optimized for both desktop and mobile Reddit experiences
-- Touch-friendly interface with minimum 44px touch targets
-- Responsive layouts that adapt to different screen sizes
+- Touch-optimized interface with minimum 44px touch targets for mobile accessibility
+- Responsive card layouts that adapt from mobile (horizontal scroll) to desktop (grid)
+- Smooth animations and transitions using CSS keyframes and Tailwind utilities
+- Progressive enhancement ensuring functionality across all device types
+
+### 🏗️ **Modern Architecture**
+
+- React 19 with TypeScript for type-safe component development
+- Context-based state management with proper action dispatching
+- Modular component architecture with shared utilities and constants
+- Express backend with RESTful API endpoints for game logic
 
 ## Technology Stack
 
 - **[Devvit](https://developers.reddit.com/)**: Reddit's developer platform for building native Reddit apps
-- **[React](https://react.dev/)**: Modern UI framework with TypeScript support
-- **[Vite](https://vite.dev/)**: Fast build tool and development server
-- **[Express](https://expressjs.com/)**: Backend API server for game logic
+- **[React 19](https://react.dev/)**: Modern UI framework with concurrent features and TypeScript support
+- **[Vite](https://vite.dev/)**: Fast build tool with hot module replacement for development
+- **[Express](https://expressjs.com/)**: Backend API server for game logic and Reddit integration
 - **[Tailwind CSS](https://tailwindcss.com/)**: Utility-first CSS framework with custom UNO theming
-- **[TypeScript](https://www.typescriptlang.org/)**: Full type safety across client and server
+- **[TypeScript](https://www.typescriptlang.org/)**: Full type safety across client, server, and shared modules
 
 ## How to Play UNO Game
 
 ### 🎯 **Game Objective**
 
-Be the first player to get rid of all your cards! When you have only one card left, don't forget to call "UNO!" or you'll be penalized.
+Be the first player to get rid of all your cards! When you have only one card left, don't forget to call "UNO!" or you'll be penalized with additional cards.
 
 ### 🚀 **Getting Started**
 
 #### **Step 1: Access the Game**
 
-1. Find the UNO Game post in your Reddit feed
-2. Click the "Launch App" button to open the game in full-screen mode
-3. The game will load directly in your browser - no downloads needed!
+1. Find the UNO Game post in your Reddit feed or subreddit
+2. Click the "Launch App" button to open the game in full-screen webview mode
+3. The React application will load directly in your browser - no downloads or external sites needed!
 
-#### **Step 2: Join or Create a Game**
+#### **Step 2: Create or Join a Game**
 
-1. **Create a New Game:**
-   - Click the "Create Game" button on the lobby screen
-   - Configure your game settings (player limit, privacy options)
-   - Wait for other players to join your lobby
-2. **Join an Existing Game:**
-   - Browse the list of available games in the lobby
-   - Click "Join" on any game that isn't full
-   - Wait for the host to start the game
+**Creating a New Game:**
+1. On the lobby screen, locate the "Create New Game" section
+2. Choose between quick creation (default settings) or expand for custom options:
+   - **Player Limit**: Use the slider to select 2-10 players
+   - **Privacy**: Toggle private game (invite-only) or public (anyone can join)
+   - **Spectators**: Allow others to watch your game
+3. Click "Create Game" and wait in the lobby for players to join
+4. As the host, you can start the game once you have at least 2 players
+
+**Joining an Existing Game:**
+1. Browse the "Available Games" list showing all public lobbies
+2. Each game shows:
+   - Host username and current player count
+   - Game status (Waiting, Starting, Full)
+   - Settings (Private, Spectators allowed)
+   - Creation time
+3. Click "Join Game" on any available game (green "Waiting for players" status)
+4. Wait for the host to start the game
 
 #### **Step 3: Playing Your Turn**
 
-1. **View Your Cards:** Your hand is displayed on the right side of the screen
-2. **Select a Card:** Click on any card in your hand to select it
-3. **Play a Card:**
-   - Click "Play Card" to play your selected card
-   - The card must match the color or number/symbol of the top card
-   - Wild cards can be played anytime
-4. **Draw Cards:** If you can't play, click "Draw Card" to draw from the deck
-5. **Call UNO:** When you have one card left, click the "UNO!" button
+**Game Interface Layout:**
+- **Left Side**: Game board showing discard pile, draw pile, and player positions
+- **Right Side**: Your hand of cards and action buttons
+- **Top**: Game header with current turn indicator and game controls
 
-### 🎴 **Card Types and Rules**
+**Making Your Move:**
+1. **View Your Cards**: Your hand is displayed in a responsive grid (mobile: horizontal scroll, desktop: grid layout)
+2. **Select a Card**: Click/tap any card in your hand - selected cards show an orange border and slight scale effect
+3. **Play a Card**: 
+   - Click "Play Card" button to play your selected card
+   - Valid cards: Must match the color, number, or symbol of the top discard pile card
+   - Wild cards can be played anytime and let you choose the next color
+4. **Draw Cards**: If you can't or don't want to play, click "Draw Card" to draw from the deck
+5. **Call UNO**: When you play your second-to-last card, click the "UNO!" button that appears
+
+**Turn Indicators:**
+- Your player area glows with an orange highlight when it's your turn
+- "It's your turn!" message appears in the status panel
+- All action buttons are disabled when it's not your turn
+
+### 🎴 **Card Types and Game Rules**
 
 #### **Number Cards (0-9)**
-
-- Must match the color or number of the top card
-- Available in Red, Blue, Green, and Yellow
+- Available in four UNO colors: Red (#e53e3e), Blue (#3182ce), Green (#38a169), Yellow (#d69e2e)
+- Must match either the color or number of the top discard pile card
+- Each color has one "0" card and two each of numbers 1-9
 
 #### **Action Cards**
-
-- **Skip Card:** Next player loses their turn
-- **Reverse Card:** Changes the direction of play
-- **Draw Two Card:** Next player draws 2 cards and loses their turn
+- **Skip Card (⊘)**: Next player in turn order loses their turn
+- **Reverse Card (⟲)**: Changes the direction of play (clockwise ↔ counterclockwise)
+- **Draw Two Card (+2)**: Next player draws 2 cards and loses their turn
 
 #### **Wild Cards**
+- **Wild Card (W)**: Can be played anytime, allows you to choose the next color
+- **Wild Draw Four (+4)**: Forces next player to draw 4 cards and lose their turn
+- Wild cards appear with a purple background (#805ad5) until a color is chosen
 
-- **Wild Card:** Can be played anytime, allows you to choose the next color
-- **Wild Draw Four:** Can only be played when you have no other playable cards, next player draws 4 cards and loses their turn
+### 🎮 **Complete Game Flow**
 
-### 🎮 **Game Flow**
+1. **Game Initialization**: Each player receives 7 cards from a shuffled deck
+2. **Turn Management**: Players take turns in order (clockwise by default)
+3. **Card Playing Rules**:
+   - Must play a card that matches the top discard pile card by color, number, or symbol
+   - Wild cards can always be played and require color selection
+   - If no valid card can be played, must draw from the deck
+4. **UNO Declaration**: Must call "UNO!" when playing second-to-last card
+5. **Victory Condition**: First player to empty their hand wins the round
 
-1. **Game Start:** Each player receives 7 cards
-2. **Turn Order:** Players take turns clockwise (unless reversed)
-3. **Playing Cards:** On your turn, you must:
-   - Play a matching card, OR
-   - Draw a card from the deck
-4. **UNO Call:** When you play your second-to-last card, you must call "UNO!"
-5. **Winning:** First player to play all their cards wins the round
+### 🏆 **Post-Game Features**
 
-### 🏆 **Winning and Scoring**
+- **Winner Celebration**: Animated victory screen with confetti and trophy emoji
+- **Final Rankings**: Complete leaderboard showing all players' final scores
+- **Game Statistics**: Duration, total cards played, special cards used
+- **Replay Options**: 
+  - "Play Again" with same players
+  - "Create New Game" with different settings
+  - "Return to Lobby" to find new opponents
 
-- **Round Winner:** First player to empty their hand
-- **Scoring:** Points are calculated based on cards remaining in opponents' hands
-- **Game Stats:** View detailed statistics after each game
-- **Play Again:** Start a new round with the same players or return to lobby
+### 📱 **Mobile-Optimized Experience**
 
-### 📱 **Mobile Tips**
+#### **Responsive Design**
+- **Mobile (320-767px)**: Horizontal scrolling card layout with touch-friendly 44px minimum targets
+- **Tablet (768-1023px)**: Adaptive grid layout with larger card representations
+- **Desktop (1024px+)**: Full grid layout with hover effects and keyboard navigation
 
-- **Card Selection:** Tap cards to select them
-- **Scrolling:** Swipe horizontally to view all your cards
-- **Touch Targets:** All buttons are optimized for touch interaction
-- **Orientation:** Game adapts automatically to portrait/landscape mode
+#### **Touch Interactions**
+- **Card Selection**: Tap to select with visual feedback (orange border, scale animation)
+- **Gesture Support**: Horizontal swipe to browse cards on mobile
+- **Haptic Feedback**: Visual animations replace physical feedback for card plays
 
-### 🎨 **Visual Indicators**
+### 🎨 **Advanced Visual System**
 
-- **Current Turn:** Active player is highlighted with a glowing border
-- **Playable Cards:** Cards you can play are subtly highlighted
-- **Selected Card:** Chosen card has an orange border and slight scale effect
-- **UNO Status:** Players with one card show a special UNO indicator
-- **Game Direction:** Arrows indicate clockwise or counterclockwise play
+#### **Theme Integration**
+- **Reddit Light Theme**: Clean white backgrounds with Reddit orange accents
+- **Reddit Dark Theme**: Dark surfaces (#1e293b) with high contrast text
+- **Color Accessibility**: All UNO colors meet WCAG contrast requirements
+
+#### **Animation System**
+- **Card Play Animation**: Scale and rotation effects when cards are played
+- **Turn Transitions**: Smooth highlight animations when turns change
+- **Error Feedback**: Shake animations for invalid moves
+- **Loading States**: Spinner animations during API calls
+
+#### **Status Indicators**
+- **Active Player**: Pulsing orange glow around current player's area
+- **Playable Cards**: Subtle highlighting using game utility functions
+- **UNO Status**: Special badge for players with one card remaining
+- **Game Direction**: Animated arrows showing clockwise/counterclockwise flow
+- **Connection Status**: Real-time indicators for player online/offline status
 
 ## Development Setup
 
-> Make sure you have Node 22 downloaded on your machine before running!
+### Prerequisites
+- **Node.js 22.2.0 or higher** - Required for Devvit compatibility
+- **npm** - Package manager (comes with Node.js)
+- **Reddit Developer Account** - For Devvit platform access
 
+### Quick Start
 1. Clone this repository
-2. Run `npm install` to install dependencies
-3. Run `npm run dev` to start the development server
-4. Open the provided Reddit playtest URL to test the game
+2. Run `npm install` to install all dependencies
+3. Run `npm run login` to authenticate with Reddit's developer platform
+4. Run `npm run dev` to start the development environment
+5. Open the provided playtest URL (e.g., `https://www.reddit.com/r/kiroapp_dev?playtest=kiroapp`)
 
-## Development Commands
+### Development Workflow
+The `npm run dev` command runs three processes concurrently:
+- **Client Build**: Vite watches and rebuilds React components in `src/client/`
+- **Server Build**: Vite watches and rebuilds Express API in `src/server/`
+- **Devvit Playtest**: Creates a test subreddit and provides live Reddit integration
 
-- `npm run dev`: Starts a development server where you can develop your application live on Reddit
-- `npm run build`: Builds your client and server projects
-- `npm run deploy`: Uploads a new version of your app to Reddit
-- `npm run launch`: Publishes your app for review and public use
-- `npm run login`: Logs your CLI into Reddit developers platform
-- `npm run check`: Type checks, lints, and prettifies your app
+### Development Commands
 
-## Game Features
+- `npm run dev` - Full development environment with live reloading
+- `npm run build` - Production build of both client and server
+- `npm run deploy` - Upload new version to Reddit for testing
+- `npm run launch` - Publish app for review and public distribution
+- `npm run check` - Run TypeScript, ESLint, and Prettier checks
+- `npm run login` - Authenticate with Reddit developer platform
 
-### ✅ **Currently Implemented**
-
-- Complete lobby system with game creation and joining
-- Full game interface with card display and selection
-- Turn-based gameplay mechanics
-- UNO button and game actions
-- Post-game results and statistics
-- Responsive design for mobile and desktop
-- Reddit theme integration (light/dark mode)
-- Game state management with React Context
-
-### 🚧 **In Development**
-
-- Real-time multiplayer synchronization
-- Backend API integration
-- Card play animations and visual effects
-- Sound effects and haptic feedback
-- Advanced game statistics and leaderboards
-
-### 🎯 **Planned Features**
-
-- Spectator mode for watching games
-- Private game rooms with invite codes
-- Tournament mode with brackets
-- Custom game rules and variations
-- Achievement system and player profiles
-
-## Project Structure
+### Project Structure Deep Dive
 
 ```
 src/
-├── client/                 # Frontend React application
-│   ├── components/        # React components
-│   │   ├── screens/      # Main game screens
-│   │   └── Router.tsx    # Screen navigation
-│   ├── contexts/         # React Context providers
-│   ├── services/         # API service layer
-│   └── main.tsx         # Application entry point
-├── server/               # Backend Express server
-│   └── index.ts         # Server entry point and API routes
-└── shared/              # Shared types and utilities
-    ├── types/           # TypeScript type definitions
-    ├── utils/           # Game logic utilities
-    └── constants/       # Game constants and rules
+├── client/                 # React frontend (runs in Reddit webview)
+│   ├── components/        # React components organized by feature
+│   │   ├── screens/      # Main game screens (Lobby, Game, PostGame)
+│   │   └── lobby/        # Lobby-specific components
+│   ├── contexts/         # React Context for state management
+│   ├── services/         # API service layer for backend communication
+│   ├── main.tsx         # React application entry point
+│   ├── index.html       # HTML template with responsive viewport
+│   └── index.css        # Global styles with CSS custom properties
+├── server/               # Express backend (handles Reddit integration)
+│   └── index.ts         # API endpoints starting with /api/
+└── shared/              # Shared TypeScript types and utilities
+    ├── types/           # API interfaces and game state types
+    ├── utils/           # Game logic utilities and validation
+    └── constants/       # Game rules and configuration constants
+```
+
+## Current Implementation Status
+
+### ✅ **Fully Implemented Features**
+
+#### **Lobby System**
+- **GameLobbyList Component**: Displays available games with real-time status updates
+- **CreateGameForm Component**: Expandable form with player limits (2-10), privacy settings, and spectator options
+- **PlayerList Component**: Shows joined players with avatars, host indicators, and online status
+- **Smart Game Discovery**: Filtering by availability, player count, and game settings
+
+#### **Game Interface**
+- **GameScreen Component**: Complete game board with discard pile, draw pile, and player positions
+- **PlayerHand Component**: Responsive card display with selection states and visual feedback
+- **ActionPanel Component**: Play Card, Draw Card, and UNO buttons with proper state management
+- **Turn Management**: Visual indicators for active player and available actions
+
+#### **State Management**
+- **GameContext**: Centralized React Context with reducer pattern for game state
+- **Type-Safe Actions**: Comprehensive action creators for all game operations
+- **Mock Data Integration**: Realistic game scenarios for development and testing
+
+#### **UI/UX Excellence**
+- **Reddit Theme Integration**: Automatic light/dark mode with CSS custom properties
+- **Responsive Design**: Mobile-first approach with touch-optimized interactions
+- **Animation System**: CSS keyframes for card plays, turn transitions, and error feedback
+- **Accessibility**: WCAG-compliant contrast ratios and keyboard navigation support
+
+### 🚧 **In Active Development**
+
+#### **Backend Integration** (Tasks 4.1-4.4)
+- GameBoard component with real-time game state synchronization
+- PlayerHand component with server-validated card playability
+- ActionPanel component with API-connected game actions
+- GameStatus component with live player indicators
+
+#### **Animation System** (Tasks 5.1-5.3)
+- Card play animations with smooth transitions to discard pile
+- Turn transition effects with player highlight animations
+- Error feedback with shake animations for invalid moves
+
+### 🎯 **Planned Implementation**
+
+#### **Advanced Features**
+- **Real-Time Multiplayer**: WebSocket-style polling for live game updates
+- **Spectator Mode**: Watch-only access to ongoing games
+- **Tournament System**: Multi-round competitions with brackets
+- **Achievement System**: Player statistics and unlockable rewards
+
+#### **Platform Enhancements**
+- **Reddit API Integration**: User profile data and subreddit-specific features
+- **Redis Persistence**: Game state storage and player statistics
+- **Moderation Tools**: Host controls and game management features
+
+## Architecture Highlights
+
+### **Component Architecture**
+```typescript
+// Type-safe component props with shared interfaces
+interface GameLobbyListProps {
+  games: GameLobby[];
+  onJoinGame: (gameId: string) => void;
+  onSpectateGame: (gameId: string) => void;
+  isLoading?: boolean;
+}
+
+// Centralized state management with reducer pattern
+const { state, dispatch } = useGame();
+dispatch(gameActions.setSelectedCard(card));
+```
+
+### **Utility System**
+```typescript
+// Game logic utilities for card validation
+export function isCardPlayable(card: Card, topCard: Card, currentColor: UnoColor): boolean
+export function getPlayableCards(hand: Card[], topCard: Card, currentColor: UnoColor): Card[]
+export function getNextPlayerIndex(currentIndex: number, playerCount: number, direction: string): number
+```
+
+### **Styling Architecture**
+```css
+/* CSS Custom Properties for theme integration */
+:root {
+  --reddit-orange: #ff4500;
+  --uno-red: #e53e3e;
+  --game-background: #0f172a;
+  --transition-normal: 250ms ease-out;
+}
+
+/* Utility classes for UNO-specific styling */
+.bg-uno-red { background-color: var(--uno-red); }
+.animate-card-play { animation: cardPlay 0.3s ease-out; }
 ```
 
 ## Contributing

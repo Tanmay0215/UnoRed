@@ -1,12 +1,17 @@
 import React from 'react';
 import { useGame, gameActions } from '../../contexts/GameContext';
+import { CreateGameForm } from '../lobby/CreateGameForm';
+import { GameLobbyList } from '../lobby/GameLobbyList';
+import { PlayerList } from '../lobby/PlayerList';
+import { GameSettings } from '../../../shared/types/api';
 
 export const LobbyScreen: React.FC = () => {
   const { state, dispatch } = useGame();
   const { availableGames, currentUser, isLoading, error } = state;
 
   // Mock function to simulate creating a game
-  const handleCreateGame = () => {
+  const handleCreateGame = (settings: GameSettings) => {
+    console.log('Creating game with settings:', settings);
     dispatch(gameActions.setLoading(true));
     // This will be connected to actual API in later tasks
     setTimeout(() => {
@@ -16,7 +21,8 @@ export const LobbyScreen: React.FC = () => {
   };
 
   // Mock function to simulate joining a game
-  const handleJoinGame = (_gameId: string) => {
+  const handleJoinGame = (gameId: string) => {
+    console.log('Joining game:', gameId);
     dispatch(gameActions.setLoading(true));
     // This will be connected to actual API in later tasks
     setTimeout(() => {
@@ -25,9 +31,25 @@ export const LobbyScreen: React.FC = () => {
     }, 1000);
   };
 
+  // Mock function to simulate spectating a game
+  const handleSpectateGame = (gameId: string) => {
+    console.log('Spectating game:', gameId);
+    dispatch(gameActions.setLoading(true));
+    // This will be connected to actual API in later tasks
+    setTimeout(() => {
+      dispatch(gameActions.setLoading(false));
+      dispatch(gameActions.setCurrentScreen('game'));
+    }, 1000);
+  };
+
+  // Check if user is in a lobby (for showing PlayerList)
+  const currentLobby = availableGames.find(game => 
+    game.players.some(player => player.id === currentUser?.id)
+  );
+
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-4">
-      <div className="max-w-4xl w-full space-y-8">
+    <div className="min-h-screen bg-game-background p-4">
+      <div className="max-w-6xl mx-auto space-y-8">
         {/* Header */}
         <div className="text-center space-y-4">
           <h1 className="text-4xl font-bold text-reddit-orange">
@@ -40,67 +62,42 @@ export const LobbyScreen: React.FC = () => {
 
         {/* Error Display */}
         {error && (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded animate-shake">
             {error}
           </div>
         )}
 
-        {/* Create Game Section */}
-        <div className="bg-reddit-card rounded-lg p-6 shadow-lg">
-          <h2 className="text-2xl font-semibold mb-4 text-reddit-orange">
-            Create New Game
-          </h2>
-          <p className="text-game-text-muted mb-4">
-            Start a new UNO game and invite other players to join
-          </p>
-          <button
-            onClick={handleCreateGame}
-            disabled={isLoading}
-            className="bg-reddit-orange hover:bg-reddit-orange-dark text-white font-bold py-3 px-6 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isLoading ? 'Creating...' : 'Create Game'}
-          </button>
-        </div>
+        {/* Main Content */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Left Column - Create Game and Available Games */}
+          <div className="lg:col-span-2 space-y-8">
+            {/* Create Game Form */}
+            {!currentLobby && (
+              <CreateGameForm 
+                onCreateGame={handleCreateGame}
+                isLoading={isLoading}
+              />
+            )}
 
-        {/* Available Games Section */}
-        <div className="bg-reddit-card rounded-lg p-6 shadow-lg">
-          <h2 className="text-2xl font-semibold mb-4 text-reddit-orange">
-            Available Games
-          </h2>
-          
-          {availableGames.length === 0 ? (
-            <div className="text-center py-8">
-              <p className="text-game-text-muted">
-                No games available. Create one to get started!
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {availableGames.map((game) => (
-                <div
-                  key={game.id}
-                  className="border border-reddit-border rounded-lg p-4 flex justify-between items-center"
-                >
-                  <div>
-                    <h3 className="font-semibold">
-                      Game by {game.hostUsername}
-                    </h3>
-                    <p className="text-sm text-game-text-muted">
-                      Players: {game.players.length}/{game.settings.maxPlayers}
-                    </p>
-                    <p className="text-sm text-game-text-muted">
-                      Status: {game.status}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => handleJoinGame(game.id)}
-                    disabled={isLoading || game.status === 'full'}
-                    className="bg-reddit-blue hover:bg-reddit-blue-dark text-white font-bold py-2 px-4 rounded transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {game.status === 'full' ? 'Full' : 'Join'}
-                  </button>
-                </div>
-              ))}
+            {/* Available Games List */}
+            <GameLobbyList
+              games={availableGames}
+              onJoinGame={handleJoinGame}
+              onSpectateGame={handleSpectateGame}
+              isLoading={isLoading}
+            />
+          </div>
+
+          {/* Right Column - Player List (if in a lobby) */}
+          {currentLobby && (
+            <div className="lg:col-span-1">
+              <PlayerList
+                players={currentLobby.players}
+                hostId={currentLobby.hostId}
+                currentUserId={currentUser?.id}
+                maxPlayers={currentLobby.settings.maxPlayers}
+                isLoading={isLoading}
+              />
             </div>
           )}
         </div>
