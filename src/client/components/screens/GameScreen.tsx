@@ -1,13 +1,26 @@
 import React from 'react';
 import { useGame, gameActions } from '../../contexts/GameContext';
+import { GameBoard } from '../game/GameBoard';
+import { PlayerHand } from '../game/PlayerHand';
+import { ActionPanel } from '../game/ActionPanel';
+import { GameStatus } from '../game/GameStatus';
+import { getPlayableCards } from '../../../shared/utils/gameUtils';
 
 export const GameScreen: React.FC = () => {
   const { state, dispatch } = useGame();
-  const { playerHand, isMyTurn, selectedCard, currentUser, isLoading } = state;
+  const { 
+    gameState, 
+    playerHand, 
+    isMyTurn, 
+    selectedCard, 
+    currentUser, 
+    isLoading,
+    playableCards 
+  } = state;
 
   // Mock function to simulate playing a card
-  const handlePlayCard = () => {
-    if (!selectedCard) return;
+  const handlePlayCard = (card: any, _selectedColor?: any) => {
+    if (!card) return;
     
     dispatch(gameActions.setLoading(true));
     // This will be connected to actual API in later tasks
@@ -46,10 +59,52 @@ export const GameScreen: React.FC = () => {
     dispatch(gameActions.setCurrentScreen('post-game'));
   };
 
+  // Handle card selection
+  const handleCardSelect = (card: any) => {
+    dispatch(gameActions.setSelectedCard(card));
+  };
+
+  // Create mock game state if none exists
+  const mockGameState = gameState || {
+    id: 'mock-game',
+    players: [
+      { 
+        id: currentUser?.id || 'user-1', 
+        username: currentUser?.username || 'You', 
+        avatar: currentUser?.avatar || '', 
+        cardCount: playerHand.length, 
+        hasCalledUno: false, 
+        isActive: true 
+      },
+      { 
+        id: 'opponent-1', 
+        username: 'Opponent', 
+        avatar: '', 
+        cardCount: 5, 
+        hasCalledUno: false, 
+        isActive: true 
+      }
+    ],
+    currentPlayerIndex: isMyTurn ? 0 : 1,
+    direction: 'clockwise' as const,
+    discardPile: [{ id: 'top-card', type: 'number' as const, color: 'red' as const, value: 7 }],
+    drawPileCount: 42,
+    currentColor: 'red' as const,
+    gamePhase: 'playing' as const
+  };
+
+  // Calculate playable cards if not already set
+  const topCard = mockGameState.discardPile[mockGameState.discardPile.length - 1];
+  const currentPlayableCards = playableCards.length > 0 
+    ? playableCards 
+    : topCard
+      ? getPlayableCards(playerHand, topCard, mockGameState.currentColor)
+      : playerHand;
+
   return (
-    <div className="min-h-screen flex flex-col p-4">
+    <div className="min-h-screen flex flex-col p-4 space-y-4">
       {/* Game Header */}
-      <div className="bg-reddit-card rounded-lg p-4 mb-4 shadow-lg">
+      <div className="bg-reddit-card rounded-lg p-4 shadow-lg">
         <div className="flex justify-between items-center">
           <h1 className="text-2xl font-bold text-reddit-orange">
             UNO Game
@@ -71,143 +126,71 @@ export const GameScreen: React.FC = () => {
         </div>
       </div>
 
-      {/* Game Board Area */}
-      <div className="flex-1 flex flex-col lg:flex-row gap-4">
-        {/* Left Side - Game Board */}
-        <div className="flex-1 bg-reddit-card rounded-lg p-6 shadow-lg">
-          <h2 className="text-xl font-semibold mb-4 text-reddit-orange">
-            Game Board
-          </h2>
-          
-          {/* Mock Game Board */}
-          <div className="flex flex-col items-center space-y-6">
-            {/* Discard Pile */}
-            <div className="text-center">
-              <h3 className="text-lg font-semibold mb-2">Discard Pile</h3>
-              <div className="w-20 h-28 bg-uno-red rounded-lg flex items-center justify-center text-white font-bold shadow-lg">
-                7
-              </div>
-              <p className="text-sm text-game-text-muted mt-2">
-                Current Color: Red
-              </p>
-            </div>
-
-            {/* Draw Pile */}
-            <div className="text-center">
-              <h3 className="text-lg font-semibold mb-2">Draw Pile</h3>
-              <div className="w-20 h-28 bg-gray-800 rounded-lg flex items-center justify-center text-white font-bold shadow-lg">
-                ?
-              </div>
-              <p className="text-sm text-game-text-muted mt-2">
-                Cards Left: 42
-              </p>
-            </div>
-
-            {/* Players Status */}
-            <div className="text-center">
-              <h3 className="text-lg font-semibold mb-2">Players</h3>
-              <div className="flex gap-4">
-                <div className="text-center">
-                  <div className="w-12 h-12 bg-reddit-orange rounded-full flex items-center justify-center text-white font-bold">
-                    {currentUser?.username?.[0]?.toUpperCase() || 'P'}
-                  </div>
-                  <p className="text-sm mt-1">You</p>
-                  <p className="text-xs text-game-text-muted">{playerHand.length} cards</p>
-                </div>
-                <div className="text-center">
-                  <div className="w-12 h-12 bg-gray-500 rounded-full flex items-center justify-center text-white font-bold">
-                    O
-                  </div>
-                  <p className="text-sm mt-1">Opponent</p>
-                  <p className="text-xs text-game-text-muted">5 cards</p>
-                </div>
-              </div>
-            </div>
-          </div>
+      {/* Main Game Layout */}
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-4 gap-4">
+        
+        {/* Left Sidebar - Game Status (Desktop) */}
+        <div className="hidden lg:block">
+          <GameStatus 
+            gameState={mockGameState}
+            {...(currentUser?.id && { currentUserId: currentUser.id })}
+          />
         </div>
 
-        {/* Right Side - Player Hand and Actions */}
-        <div className="lg:w-80 space-y-4">
-          {/* Turn Status */}
-          <div className="bg-reddit-card rounded-lg p-4 shadow-lg">
-            <div className={`text-center p-3 rounded-lg ${isMyTurn ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}`}>
-              {isMyTurn ? "It's your turn!" : "Waiting for opponent..."}
-            </div>
-          </div>
-
-          {/* Player Hand */}
-          <div className="bg-reddit-card rounded-lg p-4 shadow-lg">
-            <h3 className="text-lg font-semibold mb-3 text-reddit-orange">
-              Your Cards ({playerHand.length})
-            </h3>
-            
-            {playerHand.length === 0 ? (
-              <div className="text-center py-4">
-                <p className="text-game-text-muted">No cards in hand</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-3 gap-2">
-                {playerHand.map((card) => (
-                  <div
-                    key={card.id}
-                    onClick={() => dispatch(gameActions.setSelectedCard(
-                      selectedCard?.id === card.id ? null : card
-                    ))}
-                    className={`w-full h-16 rounded-lg flex items-center justify-center text-white font-bold cursor-pointer transition-all duration-200 ${
-                      selectedCard?.id === card.id 
-                        ? 'ring-2 ring-reddit-orange scale-105' 
-                        : 'hover:scale-105'
-                    } ${
-                      card.color === 'red' ? 'bg-uno-red' :
-                      card.color === 'blue' ? 'bg-uno-blue' :
-                      card.color === 'green' ? 'bg-uno-green' :
-                      card.color === 'yellow' ? 'bg-uno-yellow' :
-                      'bg-gray-800'
-                    }`}
-                  >
-                    {card.type === 'number' ? card.value : 
-                     card.type === 'skip' ? 'S' :
-                     card.type === 'reverse' ? 'R' :
-                     card.type === 'draw2' ? '+2' :
-                     card.type === 'wild' ? 'W' :
-                     '+4'}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Action Buttons */}
-          <div className="bg-reddit-card rounded-lg p-4 shadow-lg space-y-3">
-            <h3 className="text-lg font-semibold text-reddit-orange">
-              Actions
-            </h3>
-            
-            <button
-              onClick={handlePlayCard}
-              disabled={!selectedCard || !isMyTurn || isLoading}
-              className="w-full bg-reddit-orange hover:bg-reddit-orange-dark text-white font-bold py-3 px-4 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isLoading ? 'Playing...' : 'Play Card'}
-            </button>
-            
-            <button
-              onClick={handleDrawCard}
-              disabled={!isMyTurn || isLoading}
-              className="w-full bg-reddit-blue hover:bg-reddit-blue-dark text-white font-bold py-3 px-4 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isLoading ? 'Drawing...' : 'Draw Card'}
-            </button>
-            
-            <button
-              onClick={handleCallUno}
-              disabled={playerHand.length !== 1 || !isMyTurn || isLoading}
-              className="w-full bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-3 px-4 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              UNO!
-            </button>
-          </div>
+        {/* Center - Game Board */}
+        <div className="lg:col-span-2">
+          <GameBoard gameState={mockGameState} />
         </div>
+
+        {/* Right Sidebar - Action Panel (Desktop) */}
+        <div className="hidden lg:block">
+          <ActionPanel
+            selectedCard={selectedCard}
+            isMyTurn={isMyTurn}
+            isLoading={isLoading}
+            playerHandCount={playerHand.length}
+            hasCalledUno={false}
+            canDrawCard={true}
+            onPlayCard={handlePlayCard}
+            onDrawCard={handleDrawCard}
+            onCallUno={handleCallUno}
+          />
+        </div>
+      </div>
+
+      {/* Mobile Layout - Bottom Sections */}
+      <div className="lg:hidden space-y-4">
+        {/* Game Status (Mobile) */}
+        <GameStatus 
+          gameState={mockGameState}
+          {...(currentUser?.id && { currentUserId: currentUser.id })}
+        />
+
+        {/* Action Panel (Mobile) */}
+        <ActionPanel
+          selectedCard={selectedCard}
+          isMyTurn={isMyTurn}
+          isLoading={isLoading}
+          playerHandCount={playerHand.length}
+          hasCalledUno={false}
+          canDrawCard={true}
+          onPlayCard={handlePlayCard}
+          onDrawCard={handleDrawCard}
+          onCallUno={handleCallUno}
+        />
+      </div>
+
+      {/* Player Hand - Always at Bottom */}
+      <div className="mt-4">
+        <PlayerHand
+          cards={playerHand}
+          playableCards={currentPlayableCards}
+          selectedCard={selectedCard}
+          onCardSelect={handleCardSelect}
+          isMyTurn={isMyTurn}
+          {...(topCard && { topCard })}
+          currentColor={mockGameState.currentColor}
+        />
       </div>
     </div>
   );

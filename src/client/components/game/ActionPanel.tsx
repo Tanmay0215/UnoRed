@@ -1,0 +1,281 @@
+import React, { useState } from 'react';
+import { Card, UnoColor } from '../../../shared/types/api';
+import { getCardDisplayName } from '../../../shared/utils/gameUtils';
+
+
+interface ActionPanelProps {
+  selectedCard?: Card | null;
+  isMyTurn: boolean;
+  isLoading: boolean;
+  playerHandCount: number;
+  hasCalledUno: boolean;
+  canDrawCard: boolean;
+  onPlayCard: (card: Card, selectedColor?: UnoColor) => void;
+  onDrawCard: () => void;
+  onCallUno: () => void;
+  className?: string;
+}
+
+interface ColorPickerModalProps {
+  isOpen: boolean;
+  onSelectColor: (color: UnoColor) => void;
+  onClose: () => void;
+}
+
+const ColorPickerModal: React.FC<ColorPickerModalProps> = ({
+  isOpen,
+  onSelectColor,
+  onClose
+}) => {
+  if (!isOpen) return null;
+
+  const colorOptions = [
+    { color: 'red' as UnoColor, label: 'Red', bgClass: 'bg-uno-red', hoverClass: 'hover:bg-red-600' },
+    { color: 'blue' as UnoColor, label: 'Blue', bgClass: 'bg-uno-blue', hoverClass: 'hover:bg-blue-600' },
+    { color: 'green' as UnoColor, label: 'Green', bgClass: 'bg-uno-green', hoverClass: 'hover:bg-green-600' },
+    { color: 'yellow' as UnoColor, label: 'Yellow', bgClass: 'bg-uno-yellow', hoverClass: 'hover:bg-yellow-600' },
+  ];
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={onClose}>
+      <div 
+        className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-xl max-w-sm w-full mx-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 text-center">
+          Choose a Color
+        </h3>
+        
+        <div className="grid grid-cols-2 gap-3">
+          {colorOptions.map(({ color, label, bgClass, hoverClass }) => (
+            <button
+              key={color}
+              onClick={() => onSelectColor(color)}
+              className={`${bgClass} ${hoverClass} text-white font-bold py-4 px-6 rounded-lg transition-all duration-200 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-white`}
+              aria-label={`Select ${label} color`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        
+        <button
+          onClick={onClose}
+          className="w-full mt-4 bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg transition-colors duration-200"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export const ActionPanel: React.FC<ActionPanelProps> = ({
+  selectedCard,
+  isMyTurn,
+  isLoading,
+  playerHandCount,
+  hasCalledUno,
+  canDrawCard,
+  onPlayCard,
+  onDrawCard,
+  onCallUno,
+  className = ''
+}) => {
+  const [showColorPicker, setShowColorPicker] = useState(false);
+
+  // Determine if UNO button should be shown
+  const shouldShowUnoButton = playerHandCount === 2 && !hasCalledUno && isMyTurn;
+  const needsUnoCall = playerHandCount === 1 && !hasCalledUno;
+
+  // Determine if play card button should be enabled
+  const canPlayCard = selectedCard && isMyTurn && !isLoading;
+  const isWildCard = selectedCard?.type === 'wild' || selectedCard?.type === 'wild_draw4';
+
+  const handlePlayCard = () => {
+    if (!selectedCard || !canPlayCard) return;
+
+    if (isWildCard) {
+      setShowColorPicker(true);
+    } else {
+      onPlayCard(selectedCard);
+    }
+  };
+
+  const handleColorSelect = (color: UnoColor) => {
+    if (selectedCard) {
+      onPlayCard(selectedCard, color);
+    }
+    setShowColorPicker(false);
+  };
+
+  const handleDrawCard = () => {
+    if (canDrawCard && isMyTurn && !isLoading) {
+      onDrawCard();
+    }
+  };
+
+  const handleCallUno = () => {
+    if (shouldShowUnoButton && !isLoading) {
+      onCallUno();
+    }
+  };
+
+  return (
+    <>
+      <div className={`bg-reddit-card rounded-lg shadow-lg ${className}`}>
+        {/* Header */}
+        <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+          <h3 className="text-lg font-semibold text-reddit-orange">
+            Game Actions
+          </h3>
+          
+          {/* Turn Status */}
+          <div className="mt-2">
+            {isMyTurn ? (
+              <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                <span className="text-sm text-green-600 dark:text-green-400 font-medium">
+                  Your turn - make a move!
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+                <span className="text-sm text-gray-600 dark:text-gray-400">
+                  Waiting for other players...
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="p-4 space-y-3">
+          
+          {/* Play Card Button */}
+          <button
+            onClick={handlePlayCard}
+            disabled={!canPlayCard}
+            className={`w-full font-bold py-3 px-4 rounded-lg transition-all duration-200 flex items-center justify-center space-x-2 ${
+              canPlayCard
+                ? 'bg-reddit-orange hover:bg-reddit-orange-dark text-white transform hover:scale-105 shadow-lg'
+                : 'bg-gray-300 dark:bg-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed'
+            }`}
+            aria-label={selectedCard ? `Play ${getCardDisplayName(selectedCard)}` : 'Play selected card'}
+          >
+            {isLoading ? (
+              <>
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                <span>Playing...</span>
+              </>
+            ) : (
+              <>
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.828 14.828a4 4 0 01-5.656 0M9 10h1m4 0h1m-6 4h8m-9-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>
+                  {selectedCard 
+                    ? `Play ${getCardDisplayName(selectedCard)}${isWildCard ? ' (Choose Color)' : ''}` 
+                    : 'Play Card'
+                  }
+                </span>
+              </>
+            )}
+          </button>
+
+          {/* Draw Card Button */}
+          <button
+            onClick={handleDrawCard}
+            disabled={!canDrawCard || !isMyTurn || isLoading}
+            className={`w-full font-bold py-3 px-4 rounded-lg transition-all duration-200 flex items-center justify-center space-x-2 ${
+              canDrawCard && isMyTurn && !isLoading
+                ? 'bg-reddit-blue hover:bg-reddit-blue-dark text-white transform hover:scale-105 shadow-lg'
+                : 'bg-gray-300 dark:bg-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed'
+            }`}
+            aria-label="Draw a card from the pile"
+          >
+            {isLoading ? (
+              <>
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                <span>Drawing...</span>
+              </>
+            ) : (
+              <>
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                </svg>
+                <span>Draw Card</span>
+              </>
+            )}
+          </button>
+
+          {/* UNO Button */}
+          {shouldShowUnoButton && (
+            <button
+              onClick={handleCallUno}
+              disabled={isLoading}
+              className={`w-full font-bold py-3 px-4 rounded-lg transition-all duration-200 flex items-center justify-center space-x-2 animate-pulse ${
+                !isLoading
+                  ? 'bg-yellow-500 hover:bg-yellow-600 text-yellow-900 transform hover:scale-105 shadow-lg border-2 border-yellow-600'
+                  : 'bg-gray-300 dark:bg-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed'
+              }`}
+              aria-label="Call UNO - you have one card left!"
+            >
+              {isLoading ? (
+                <>
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-yellow-900"></div>
+                  <span>Calling...</span>
+                </>
+              ) : (
+                <>
+                  <span className="text-2xl">🎯</span>
+                  <span className="text-lg">UNO!</span>
+                </>
+              )}
+            </button>
+          )}
+
+          {/* UNO Warning */}
+          {needsUnoCall && (
+            <div className="bg-red-100 dark:bg-red-900/30 border border-red-300 dark:border-red-700 rounded-lg p-3">
+              <div className="flex items-center space-x-2">
+                <span className="text-red-600 dark:text-red-400 text-xl">⚠️</span>
+                <div>
+                  <p className="text-red-800 dark:text-red-200 font-medium text-sm">
+                    You forgot to call UNO!
+                  </p>
+                  <p className="text-red-600 dark:text-red-400 text-xs">
+                    You may need to draw penalty cards.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Action Hints */}
+        <div className="px-4 pb-4">
+          <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-3">
+            <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Quick Tips:
+            </h4>
+            <ul className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
+              <li>• Select a card from your hand first</li>
+              <li>• Wild cards let you choose the next color</li>
+              <li>• Call UNO when you have 2 cards left</li>
+              <li>• Draw if you can't play any cards</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* Color Picker Modal */}
+      <ColorPickerModal
+        isOpen={showColorPicker}
+        onSelectColor={handleColorSelect}
+        onClose={() => setShowColorPicker(false)}
+      />
+    </>
+  );
+};
