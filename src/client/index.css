@@ -1,1 +1,607 @@
 @import 'tailwindcss';
+
+/* CSS Custom Properties for UNO and Reddit Theme */
+:root {
+  /* Reddit Brand Colors */
+  --reddit-orange: #ff4500;
+  --reddit-blue: #0079d3;
+  --reddit-dark: #1a1a1b;
+  --reddit-light: #ffffff;
+  --reddit-gray-100: #f6f7f8;
+  --reddit-gray-200: #edeff1;
+  --reddit-gray-300: #d7dadc;
+  --reddit-gray-400: #878a8c;
+  --reddit-gray-500: #7c7c83;
+  --reddit-gray-600: #545452;
+  --reddit-gray-700: #343536;
+  --reddit-gray-800: #1a1a1b;
+  --reddit-gray-900: #030303;
+
+  /* UNO Game Colors */
+  --uno-red: #e53e3e;
+  --uno-blue: #3182ce;
+  --uno-green: #38a169;
+  --uno-yellow: #d69e2e;
+  --uno-black: #2d3748;
+  --uno-wild: #805ad5;
+
+  /* UNO Card Colors with proper contrast */
+  --uno-red-light: #fed7d7;
+  --uno-red-dark: #c53030;
+  --uno-blue-light: #bee3f8;
+  --uno-blue-dark: #2c5282;
+  --uno-green-light: #c6f6d5;
+  --uno-green-dark: #2f855a;
+  --uno-yellow-light: #faf089;
+  --uno-yellow-dark: #b7791f;
+
+  /* Game UI Colors */
+  --game-background: #0f172a;
+  --game-surface: #1e293b;
+  --game-border: #334155;
+  --game-text: #f1f5f9;
+  --game-text-muted: #94a3b8;
+  
+  /* Animation Variables */
+  --transition-fast: 150ms ease-out;
+  --transition-normal: 250ms ease-out;
+  --transition-slow: 350ms ease-out;
+  
+  /* Card Dimensions */
+  --card-width: 60px;
+  --card-height: 84px;
+  --card-width-lg: 80px;
+  --card-height-lg: 112px;
+  
+  /* Touch Targets */
+  --touch-target-min: 44px;
+  
+  /* Responsive Breakpoints */
+  --mobile-max: 767px;
+  --tablet-min: 768px;
+  --tablet-max: 1023px;
+  --desktop-min: 1024px;
+}
+
+/* Dark theme overrides */
+[data-theme="dark"] {
+  --reddit-light: #1a1a1b;
+  --reddit-dark: #ffffff;
+  --reddit-gray-100: #272729;
+  --reddit-gray-200: #343536;
+  --reddit-gray-300: #545452;
+  --reddit-gray-400: #818384;
+  --reddit-gray-500: #b8b9ba;
+  --reddit-gray-600: #d7dadc;
+  --reddit-gray-700: #edeff1;
+  --reddit-gray-800: #f6f7f8;
+  --reddit-gray-900: #ffffff;
+}
+
+/* Base styles */
+body {
+  font-family: 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  background-color: var(--game-background);
+  color: var(--game-text);
+  line-height: 1.5;
+}
+
+/* Utility classes for UNO colors */
+.bg-uno-red { background-color: var(--uno-red); }
+.bg-uno-blue { background-color: var(--uno-blue); }
+.bg-uno-green { background-color: var(--uno-green); }
+.bg-uno-yellow { background-color: var(--uno-yellow); }
+.bg-uno-black { background-color: var(--uno-black); }
+.bg-uno-wild { background-color: var(--uno-wild); }
+
+.text-uno-red { color: var(--uno-red); }
+.text-uno-blue { color: var(--uno-blue); }
+.text-uno-green { color: var(--uno-green); }
+.text-uno-yellow { color: var(--uno-yellow); }
+.text-uno-black { color: var(--uno-black); }
+.text-uno-wild { color: var(--uno-wild); }
+
+.border-uno-red { border-color: var(--uno-red); }
+.border-uno-blue { border-color: var(--uno-blue); }
+.border-uno-green { border-color: var(--uno-green); }
+.border-uno-yellow { border-color: var(--uno-yellow); }
+.border-uno-black { border-color: var(--uno-black); }
+.border-uno-wild { border-color: var(--uno-wild); }
+
+/* Reddit theme utilities */
+.bg-reddit-orange { background-color: var(--reddit-orange); }
+.bg-reddit-blue { background-color: var(--reddit-blue); }
+.bg-reddit-card { background-color: var(--game-surface); }
+.bg-reddit-surface { background-color: var(--reddit-gray-100); }
+.bg-reddit-orange-dark { background-color: #e03e00; }
+.bg-reddit-blue-dark { background-color: #0066b3; }
+.text-reddit-orange { color: var(--reddit-orange); }
+.text-reddit-blue { color: var(--reddit-blue); }
+.text-reddit-text { color: var(--game-text); }
+.text-reddit-text-secondary { color: var(--game-text-muted); }
+.text-game-text { color: var(--game-text); }
+.text-game-text-muted { color: var(--game-text-muted); }
+.bg-game-background { background-color: var(--game-background); }
+.bg-game-surface { background-color: var(--game-surface); }
+.border-reddit-border { border-color: var(--game-border); }
+
+/* Dark theme overrides for Reddit surface */
+[data-theme="dark"] .bg-reddit-surface {
+  background-color: var(--reddit-gray-700);
+}
+
+/* Game-specific utilities */
+.card-aspect {
+  aspect-ratio: 5/7;
+}
+
+.touch-target {
+  min-height: var(--touch-target-min);
+  min-width: var(--touch-target-min);
+}
+
+/* Mobile-first responsive utilities */
+.mobile-text-sm {
+  font-size: 0.875rem;
+}
+
+.mobile-text-base {
+  font-size: 1rem;
+}
+
+@media (min-width: 640px) {
+  .mobile-text-sm {
+    font-size: 1rem;
+  }
+  
+  .mobile-text-base {
+    font-size: 1.125rem;
+  }
+}
+
+/* Orientation-specific styles */
+@media (orientation: landscape) and (max-height: 600px) {
+  .landscape-compact {
+    padding: 0.5rem;
+  }
+  
+  .landscape-compact-text {
+    font-size: 0.875rem;
+  }
+  
+  .landscape-compact-spacing {
+    gap: 0.5rem;
+  }
+}
+
+/* Improved button styles for mobile */
+.mobile-button {
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: 0.5rem;
+  transition: all 0.2s ease;
+  min-height: var(--touch-target-min);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (min-width: 640px) {
+  .mobile-button {
+    padding: 1rem 1.5rem;
+    font-size: 1rem;
+  }
+}
+
+/* Active states for touch devices */
+@media (hover: none) and (pointer: coarse) {
+  .mobile-button:active {
+    transform: scale(0.95);
+  }
+  
+  .touch-target:active {
+    transform: scale(0.98);
+  }
+}
+
+/* Animation utilities */
+.transition-fast {
+  transition-duration: var(--transition-fast);
+}
+
+.transition-normal {
+  transition-duration: var(--transition-normal);
+}
+
+.transition-slow {
+  transition-duration: var(--transition-slow);
+}
+
+/* Card animations */
+@keyframes cardPlay {
+  0% { 
+    transform: scale(1) rotate(0deg); 
+    z-index: 1;
+  }
+  30% {
+    transform: scale(1.1) rotate(5deg);
+    z-index: 100;
+  }
+  70% {
+    transform: scale(1.05) rotate(-2deg);
+    z-index: 100;
+  }
+  100% { 
+    transform: scale(1) rotate(0deg); 
+    z-index: 100;
+  }
+}
+
+@keyframes cardDraw {
+  0% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  20% {
+    transform: scale(1.05) rotate(-3deg);
+    opacity: 1;
+  }
+  80% {
+    transform: scale(1.1) rotate(2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 0;
+  }
+}
+
+@keyframes cardFlip {
+  0% { 
+    transform: rotateY(0deg); 
+    opacity: 1; 
+  }
+  50% { 
+    transform: rotateY(90deg); 
+    opacity: 0.7; 
+  }
+  100% { 
+    transform: rotateY(0deg); 
+    opacity: 1; 
+  }
+}
+
+@keyframes cardEntrance {
+  0% {
+    transform: scale(0) rotate(180deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.1) rotate(-5deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes cardScale {
+  0%, 100% { 
+    transform: scale(1); 
+  }
+  50% { 
+    transform: scale(1.1); 
+  }
+}
+
+@keyframes turnHighlight {
+  0% { 
+    box-shadow: 0 0 0 0 rgba(255, 69, 0, 0.7); 
+  }
+  70% { 
+    box-shadow: 0 0 0 10px rgba(255, 69, 0, 0); 
+  }
+  100% { 
+    box-shadow: 0 0 0 0 rgba(255, 69, 0, 0); 
+  }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-2px); }
+  20%, 40%, 60%, 80% { transform: translateX(2px); }
+}
+
+@keyframes celebrate {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  25% { transform: scale(1.1) rotate(5deg); }
+  50% { transform: scale(1.2) rotate(-5deg); }
+  75% { transform: scale(1.1) rotate(5deg); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes glow {
+  0%, 100% { 
+    box-shadow: 0 0 5px rgba(255, 69, 0, 0.5); 
+  }
+  50% { 
+    box-shadow: 0 0 20px rgba(255, 69, 0, 0.8), 0 0 30px rgba(255, 69, 0, 0.6); 
+  }
+}
+
+@keyframes directionChange {
+  0% { 
+    transform: rotate(0deg) scale(1); 
+    opacity: 1; 
+  }
+  50% { 
+    transform: rotate(180deg) scale(1.2); 
+    opacity: 0.7; 
+  }
+  100% { 
+    transform: rotate(360deg) scale(1); 
+    opacity: 1; 
+  }
+}
+
+@keyframes colorChange {
+  0% { 
+    transform: scale(1); 
+    filter: brightness(1); 
+  }
+  50% { 
+    transform: scale(1.1); 
+    filter: brightness(1.3); 
+  }
+  100% { 
+    transform: scale(1); 
+    filter: brightness(1); 
+  }
+}
+
+@keyframes playerHighlight {
+  0% { 
+    background-color: transparent; 
+    transform: scale(1); 
+  }
+  50% { 
+    background-color: rgba(255, 69, 0, 0.2); 
+    transform: scale(1.02); 
+  }
+  100% { 
+    background-color: transparent; 
+    transform: scale(1); 
+  }
+}
+
+@keyframes fadeInOut {
+  0%, 100% { 
+    opacity: 0; 
+    transform: translateY(10px); 
+  }
+  50% { 
+    opacity: 1; 
+    transform: translateY(0); 
+  }
+}
+
+@keyframes errorShake {
+  0%, 100% { 
+    transform: translateX(0) scale(1); 
+  }
+  10%, 30%, 50%, 70%, 90% { 
+    transform: translateX(-4px) scale(1.02); 
+  }
+  20%, 40%, 60%, 80% { 
+    transform: translateX(4px) scale(1.02); 
+  }
+}
+
+@keyframes winCelebration {
+  0% { 
+    transform: scale(1) rotate(0deg); 
+    opacity: 1; 
+  }
+  25% { 
+    transform: scale(1.2) rotate(10deg); 
+    opacity: 1; 
+  }
+  50% { 
+    transform: scale(1.4) rotate(-10deg); 
+    opacity: 1; 
+  }
+  75% { 
+    transform: scale(1.2) rotate(5deg); 
+    opacity: 1; 
+  }
+  100% { 
+    transform: scale(1) rotate(0deg); 
+    opacity: 1; 
+  }
+}
+
+@keyframes bounce {
+  0%, 20%, 53%, 80%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  40%, 43% {
+    transform: translate3d(0, -15px, 0);
+  }
+  70% {
+    transform: translate3d(0, -7px, 0);
+  }
+  90% {
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+@keyframes slideInFromTop {
+  0% {
+    transform: translateY(-100px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slideOutToTop {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-100px);
+    opacity: 0;
+  }
+}
+
+@keyframes loading {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes confetti {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100vh) rotate(720deg);
+    opacity: 0;
+  }
+}
+
+.animate-card-play {
+  animation: cardPlay 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.animate-card-draw {
+  animation: cardDraw 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.animate-card-flip {
+  animation: cardFlip 0.4s ease-in-out;
+}
+
+.animate-card-entrance {
+  animation: cardEntrance 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.animate-card-scale {
+  animation: cardScale 0.3s ease-out;
+}
+
+.animate-turn-highlight {
+  animation: turnHighlight 1s ease-out;
+}
+
+.animate-shake {
+  animation: shake 0.5s ease-in-out;
+}
+
+.animate-celebrate {
+  animation: celebrate 0.6s ease-in-out;
+}
+
+.animate-float {
+  animation: float 2s ease-in-out infinite;
+}
+
+.animate-glow {
+  animation: glow 1.5s ease-in-out infinite;
+}
+
+.animate-direction-change {
+  animation: directionChange 0.8s ease-in-out;
+}
+
+.animate-color-change {
+  animation: colorChange 0.6s ease-out;
+}
+
+.animate-player-highlight {
+  animation: playerHighlight 0.8s ease-out;
+}
+
+.animate-fade-in-out {
+  animation: fadeInOut 1s ease-in-out;
+}
+
+.animate-error-shake {
+  animation: errorShake 0.6s ease-in-out;
+}
+
+.animate-win-celebration {
+  animation: winCelebration 1s ease-in-out;
+}
+
+.animate-bounce-custom {
+  animation: bounce 1s ease-in-out;
+}
+
+.animate-slide-in-top {
+  animation: slideInFromTop 0.3s ease-out;
+}
+
+.animate-slide-out-top {
+  animation: slideOutToTop 0.3s ease-in;
+}
+
+.animate-loading {
+  animation: loading 1s linear infinite;
+}
+
+.animate-pulse-custom {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.animate-confetti {
+  animation: confetti 3s ease-out forwards;
+}
+
+/* Responsive card sizing */
+.card-sm {
+  width: var(--card-width);
+  height: var(--card-height);
+}
+
+.card-lg {
+  width: var(--card-width-lg);
+  height: var(--card-height-lg);
+}
+
+/* Focus styles for accessibility */
+.focus-ring:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--reddit-orange), 0 0 0 4px rgba(255, 69, 0, 0.2);
+}
+
+/* Loading spinner */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
