@@ -7,6 +7,7 @@ interface PlayerListProps {
   currentUserId: string | undefined;
   maxPlayers: number;
   isLoading?: boolean;
+  onStartGame?: () => void;
 }
 
 export const PlayerList: React.FC<PlayerListProps> = ({
@@ -14,7 +15,8 @@ export const PlayerList: React.FC<PlayerListProps> = ({
   hostId,
   currentUserId,
   maxPlayers,
-  isLoading = false
+  isLoading = false,
+  onStartGame
 }) => {
   const getPlayerAvatar = (player: Player) => {
     // Use Reddit avatar if available, otherwise use default
@@ -159,8 +161,9 @@ export const PlayerList: React.FC<PlayerListProps> = ({
             {players.length < 2 ? 'Need at least 2 players to start' : 'Ready to start!'}
           </span>
           
-          {isHost(currentUserId || '') && players.length >= 2 && (
+          {isHost(currentUserId || '') && players.length >= 2 && onStartGame && (
             <button
+              onClick={onStartGame}
               disabled={isLoading}
               className="bg-reddit-orange hover:bg-reddit-orange-dark text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed touch-target focus-ring"
             >

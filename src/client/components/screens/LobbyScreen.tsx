@@ -1,45 +1,79 @@
-import React from 'react';
-import { useGame, gameActions } from '../../contexts/GameContext';
+import React, { useEffect } from 'react';
+import { useGame } from '../../contexts/GameContext';
+import { useGameApi } from '../../hooks/useGameApi';
 import { CreateGameForm } from '../lobby/CreateGameForm';
 import { GameLobbyList } from '../lobby/GameLobbyList';
 import { PlayerList } from '../lobby/PlayerList';
 import { GameSettings } from '../../../shared/types/api';
 
 export const LobbyScreen: React.FC = () => {
-  const { state, dispatch } = useGame();
+  const { state } = useGame();
   const { availableGames, currentUser, isLoading, error } = state;
+  
+  const {
+    loadAvailableGames,
+    createGame,
+    joinGame,
+    startGame,
+    clearError,
+  } = useGameApi();
 
-  // Mock function to simulate creating a game
-  const handleCreateGame = (settings: GameSettings) => {
-    console.log('Creating game with settings:', settings);
-    dispatch(gameActions.setLoading(true));
-    // This will be connected to actual API in later tasks
-    setTimeout(() => {
-      dispatch(gameActions.setLoading(false));
-      dispatch(gameActions.setCurrentScreen('game'));
-    }, 1000);
+  // Load available games on component mount
+  useEffect(() => {
+    loadAvailableGames();
+  }, [loadAvailableGames]);
+
+  // Auto-refresh games every 30 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      loadAvailableGames(true);
+    }, 30000);
+
+    return () => clearInterval(interval);
+  }, [loadAvailableGames]);
+
+  // Handle creating a new game
+  const handleCreateGame = async (settings: GameSettings) => {
+    try {
+      await createGame(settings);
+      // Game creation success is handled by the hook
+    } catch (error) {
+      console.error('Failed to create game:', error);
+      // Error is handled by the hook
+    }
   };
 
-  // Mock function to simulate joining a game
-  const handleJoinGame = (gameId: string) => {
-    console.log('Joining game:', gameId);
-    dispatch(gameActions.setLoading(true));
-    // This will be connected to actual API in later tasks
-    setTimeout(() => {
-      dispatch(gameActions.setLoading(false));
-      dispatch(gameActions.setCurrentScreen('game'));
-    }, 1000);
+  // Handle joining an existing game
+  const handleJoinGame = async (gameId: string) => {
+    try {
+      await joinGame(gameId);
+      // Join success is handled by the hook
+    } catch (error) {
+      console.error('Failed to join game:', error);
+      // Error is handled by the hook
+    }
   };
 
-  // Mock function to simulate spectating a game
+  // Handle spectating a game (placeholder for future implementation)
   const handleSpectateGame = (gameId: string) => {
     console.log('Spectating game:', gameId);
-    dispatch(gameActions.setLoading(true));
-    // This will be connected to actual API in later tasks
-    setTimeout(() => {
-      dispatch(gameActions.setLoading(false));
-      dispatch(gameActions.setCurrentScreen('game'));
-    }, 1000);
+    // TODO: Implement spectating functionality
+  };
+
+  // Handle starting a game (for hosts)
+  const handleStartGame = async (gameId: string) => {
+    try {
+      await startGame(gameId);
+      // Start success is handled by the hook
+    } catch (error) {
+      console.error('Failed to start game:', error);
+      // Error is handled by the hook
+    }
+  };
+
+  // Handle refreshing the games list
+  const handleRefreshGames = () => {
+    loadAvailableGames(true);
   };
 
   // Check if user is in a lobby (for showing PlayerList)
@@ -62,8 +96,27 @@ export const LobbyScreen: React.FC = () => {
 
         {/* Error Display */}
         {error && (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded animate-shake">
-            {error}
+          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded animate-shake flex items-center justify-between">
+            <span>{error}</span>
+            <button
+              onClick={clearError}
+              className="text-red-700 hover:text-red-900 ml-4"
+              aria-label="Dismiss error"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        )}
+
+        {/* Loading State */}
+        {isLoading && (
+          <div className="text-center py-8">
+            <div className="inline-flex items-center gap-3 text-game-text-muted">
+              <div className="w-6 h-6 border-2 border-reddit-orange border-t-transparent rounded-full animate-spin"></div>
+              <span>Loading...</span>
+            </div>
           </div>
         )}
 
@@ -80,12 +133,28 @@ export const LobbyScreen: React.FC = () => {
             )}
 
             {/* Available Games List */}
-            <GameLobbyList
-              games={availableGames}
-              onJoinGame={handleJoinGame}
-              onSpectateGame={handleSpectateGame}
-              isLoading={isLoading}
-            />
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-semibold text-game-text">Available Games</h2>
+                <button
+                  onClick={handleRefreshGames}
+                  disabled={isLoading}
+                  className="text-reddit-orange hover:text-reddit-orange-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 p-2 rounded focus-ring"
+                  title="Refresh games list"
+                >
+                  <svg className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                </button>
+              </div>
+              
+              <GameLobbyList
+                games={availableGames}
+                onJoinGame={handleJoinGame}
+                onSpectateGame={handleSpectateGame}
+                isLoading={isLoading}
+              />
+            </div>
           </div>
 
           {/* Right Column - Player List (if in a lobby) */}
@@ -97,6 +166,7 @@ export const LobbyScreen: React.FC = () => {
                 currentUserId={currentUser?.id}
                 maxPlayers={currentLobby.settings.maxPlayers}
                 isLoading={isLoading}
+                onStartGame={() => handleStartGame(currentLobby.id)}
               />
             </div>
           )}

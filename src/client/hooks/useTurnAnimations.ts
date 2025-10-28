@@ -66,8 +66,8 @@ export const useTurnAnimations = (): UseTurnAnimationsReturn => {
     setAnimating(true);
     
     return new Promise((resolve) => {
-      // Store original classes
-      const originalClasses = colorElement.className;
+      // Store original classes (for potential future use)
+      // const originalClasses = colorElement.className;
       
       // Add color change animation
       colorElement.classList.add('animate-color-change');
@@ -99,7 +99,7 @@ export const useTurnAnimations = (): UseTurnAnimationsReturn => {
   }, []);
 
   const showTurnIndicator = useCallback(async (
-    element: HTMLElement, 
+    _element: HTMLElement, 
     playerName: string
   ): Promise<void> => {
     if (animatingRef.current) return;

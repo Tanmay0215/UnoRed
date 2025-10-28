@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react';
+import { forwardRef } from 'react';
 import { Card, UnoColor } from '../../../shared/types/api';
 import { getCardDisplayText, getCardDisplayName } from '../../../shared/utils/gameUtils';
 

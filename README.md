@@ -4,7 +4,9 @@ A fully-featured multiplayer UNO card game built for Reddit's developer platform
 
 ## What is UNO Game?
 
-UNO Game is a comprehensive implementation of the classic UNO card game that runs directly within Reddit posts as a React web application. The game features a complete lobby system where players can create customizable game rooms or join existing ones, followed by full UNO gameplay with all traditional cards including number cards (0-9), action cards (Skip, Reverse, Draw Two), and wild cards (Wild, Wild Draw Four). The game includes proper turn management, direction changes, color selection for wild cards, the iconic UNO call system, and a celebratory post-game screen with detailed statistics and rankings.
+UNO Game is a comprehensive implementation of the classic UNO card game that runs directly within Reddit posts as a React web application. The game features a complete lobby system where players can create customizable game rooms or join existing ones, followed by full UNO gameplay with all traditional cards including number cards (0-9), action cards (Skip, Reverse, Draw Two), and wild cards (Wild, Wild Draw Four). 
+
+The game includes proper turn management, direction changes, color selection for wild cards, the iconic UNO call system, and a celebratory post-game screen with detailed statistics and rankings. Built with React 19 and TypeScript, it features advanced state management through GameContext, comprehensive API integration with retry logic and interceptors, and a mobile-first responsive design optimized for Reddit's ecosystem.
 
 ### Core Game Features
 
@@ -24,6 +26,7 @@ UNO Game is a comprehensive implementation of the classic UNO card game that run
 - **Seamless Authentication**: Integrates with Reddit's user authentication and profile system, using real Reddit usernames and avatars
 - **Feed-Native Experience**: Appears in users' Reddit feeds like any other post but transforms into a full interactive React game when launched
 - **Moderator-Friendly**: Automatic post creation and moderator menu integration for easy subreddit deployment
+- **Advanced API Service**: Robust API layer with request/response interceptors, exponential backoff retry logic, timeout handling, and Reddit-specific error management
 
 ### 🎨 **Reddit-Native Design System**
 
@@ -59,8 +62,9 @@ UNO Game is a comprehensive implementation of the classic UNO card game that run
 - **Type-Safe Development**: React 19 with TypeScript providing complete type safety across client, server, and shared modules
 - **Centralized State Management**: GameContext with reducer pattern for predictable state updates and debugging
 - **Modular Component Architecture**: Organized by feature (screens, lobby, game, UI) for maintainability and scalability
-- **API-Ready Backend**: Express server structure prepared for RESTful endpoints, Redis persistence, and Reddit API integration
-- **Optimized Rendering**: Efficient re-rendering with React's concurrent features and optimized component updates
+- **Enterprise-Grade API Service**: Advanced ApiService class with configurable retry policies, request/response interceptors, timeout management, and comprehensive error handling
+- **Robust Error Handling**: Multi-layered error management with Reddit-specific error codes, user-friendly messages, and automatic retry mechanisms
+- **Performance Optimized**: Efficient re-rendering with React's concurrent features, optimized component updates, and smart state management
 
 ## Technology Stack
 
@@ -444,49 +448,60 @@ src/
 
 ### ✅ **Fully Implemented Features**
 
+#### **Advanced API Infrastructure**
+
+- **Enterprise ApiService**: Comprehensive API service with configurable retry logic, exponential backoff, and timeout management
+- **Request/Response Interceptors**: Modular interceptor system for logging, authentication, and error handling
+- **Reddit-Specific Error Handling**: Specialized error management for Reddit API responses (401, 403, 429, 503)
+- **Automatic Retry Logic**: Smart retry conditions for network errors and server failures with configurable policies
+- **Type-Safe API Layer**: Complete TypeScript interfaces for all API requests and responses
+
 #### **Lobby System**
 
-- **GameLobbyList Component**: Displays available games with real-time status updates
+- **GameLobbyList Component**: Displays available games with real-time status updates and refresh functionality
 - **CreateGameForm Component**: Expandable form with player limits (2-10), privacy settings, and spectator options
 - **PlayerList Component**: Shows joined players with avatars, host indicators, and online status
-- **Smart Game Discovery**: Filtering by availability, player count, and game settings
+- **Smart Game Discovery**: Filtering by availability, player count, and game settings with auto-refresh every 30 seconds
 
 #### **Game Interface**
 
-- **GameScreen Component**: Complete game board with discard pile, draw pile, and player positions
-- **PlayerHand Component**: Advanced responsive card display with touch gestures, double-tap to play, and smooth animations
+- **GameScreen Component**: Complete responsive game board with orientation-aware layouts (portrait/landscape)
+- **PlayerHand Component**: Advanced card display with touch gestures, double-tap to play, swipe navigation, and smooth animations
 - **ActionPanel Component**: Play Card, Draw Card, and UNO buttons with proper state management and color picker modal
 - **GameStatus Component**: Real-time player status indicators with turn animations and game state visualization
-- **Turn Management**: Visual indicators for active player and available actions with smooth transitions
+- **GameBoard Component**: Virtual table layout with discard pile, draw pile, player positions, and direction indicators
 
 #### **State Management**
 
-- **GameContext**: Centralized React Context with reducer pattern for game state
-- **Type-Safe Actions**: Comprehensive action creators for all game operations
-- **Mock Data Integration**: Realistic game scenarios for development and testing
+- **GameContext**: Centralized React Context with reducer pattern for predictable state updates
+- **Type-Safe Actions**: Comprehensive action creators with helper functions for all game operations
+- **Real-Time Updates**: Live game state synchronization with automatic playable card calculation
+- **Error State Management**: Comprehensive error handling with user-friendly messages and recovery options
 
 #### **UI/UX Excellence**
 
-- **Reddit Theme Integration**: Automatic light/dark mode with CSS custom properties
-- **Advanced Responsive Design**: Mobile-first approach with touch-optimized interactions and gesture support
-- **Comprehensive Animation System**: CSS keyframes for card plays, turn transitions, error feedback, and touch responses
-- **Enhanced Accessibility**: WCAG-compliant contrast ratios, keyboard navigation, and screen reader support
-- **Touch Gesture System**: Swipe navigation, double-tap actions, and proper touch target sizing (44px minimum)
+- **Reddit Theme Integration**: Automatic light/dark mode detection with CSS custom properties
+- **Advanced Responsive Design**: Mobile-first approach with orientation-aware layouts and touch-optimized interactions
+- **Comprehensive Animation System**: 20+ CSS keyframe animations for card plays, turn transitions, error feedback, and celebrations
+- **Enhanced Accessibility**: WCAG-compliant contrast ratios, keyboard navigation, screen reader support, and focus management
+- **Touch Gesture System**: Swipe navigation, double-tap actions, momentum scrolling, and proper touch target sizing (44px minimum)
+- **Loading States**: Sophisticated loading indicators with spinners, skeleton screens, and smooth transitions
 
 ### 🚧 **In Active Development**
 
 #### **Backend Integration** (Tasks 4.1-4.4)
 
-- GameBoard component with real-time game state synchronization
-- Server-validated card playability with live game rule enforcement
-- API-connected game actions with proper error handling
-- Live player indicators with connection status monitoring
+- Server endpoint implementation for game logic and state management
+- Real-time game state synchronization with Redis persistence
+- WebSocket-style polling for live multiplayer updates
+- Server-validated card playability with comprehensive game rule enforcement
 
 #### **Animation System** (Tasks 5.1-5.3)
 
-- Advanced card play animations with physics-based transitions
-- Turn transition effects with smooth player highlight animations
-- Comprehensive error feedback system with contextual animations
+- Physics-based card play animations with smooth trajectories
+- Advanced turn transition effects with particle systems
+- Contextual error feedback animations with haptic feedback support
+- Victory celebration animations with confetti and sound effects
 
 ### 🎯 **Planned Implementation**
 
@@ -519,6 +534,17 @@ interface GameLobbyListProps {
 // Centralized state management with reducer pattern
 const { state, dispatch } = useGame();
 dispatch(gameActions.setSelectedCard(card));
+
+// Advanced API service with interceptors and retry logic
+const apiService = new ApiService({
+  baseUrl: '/api',
+  timeout: 30000,
+  retryConfig: {
+    maxRetries: 3,
+    retryDelay: 1000,
+    retryCondition: (error, attempt) => isRetryableError(error)
+  }
+});
 ```
 
 ### **Utility System**

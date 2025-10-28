@@ -111,5 +111,28 @@ export type UserProfileResponse = {
 export type ErrorResponse = {
   type: 'error';
   message: string;
-  code?: string;
+  code: string;
+  details?: any;
+  timestamp?: string;
+  path?: string;
+};
+
+// Legacy response types (for backward compatibility)
+export type InitResponse = {
+  type: 'init';
+  postId: string;
+  count: number;
+  username: string;
+};
+
+export type IncrementResponse = {
+  type: 'increment';
+  count: number;
+  postId: string;
+};
+
+export type DecrementResponse = {
+  type: 'decrement';
+  count: number;
+  postId: string;
 };
