@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { apiService } from '../services/apiService';
 
 export function useServerStatus() {
@@ -16,15 +16,16 @@ export function useServerStatus() {
         }
     };
 
-    useEffect(() => {
-        // Check server status on mount
-        checkServerStatus();
+    // Remove automatic server status checking
+    // useEffect(() => {
+    //     // Check server status on mount
+    //     checkServerStatus();
 
-        // Check server status every 2 minutes (further reduced frequency)
-        const interval = setInterval(checkServerStatus, 120000);
+    //     // Check server status every 2 minutes (further reduced frequency)
+    //     const interval = setInterval(checkServerStatus, 120000);
 
-        return () => clearInterval(interval);
-    }, []);
+    //     return () => clearInterval(interval);
+    // }, []);
 
     return {
         isServerOnline,

@@ -15,26 +15,40 @@ import {
 export function useGameApi() {
   const { state, dispatch } = useGame();
   const currentGameIdRef = useRef<string | null>(null);
+  const lastApiCallRef = useRef<number>(0);
+  const MIN_API_INTERVAL = 1000; // Minimum 1 second between API calls
 
   // Initialize user profile on mount (with retry limit)
+  const hasInitialized = useRef(false);
+
+  // Debounce function to prevent rapid API calls
+  const canMakeApiCall = () => {
+    const now = Date.now();
+    if (now - lastApiCallRef.current < MIN_API_INTERVAL) {
+      console.log('API call throttled - too soon after last call');
+      return false;
+    }
+    lastApiCallRef.current = now;
+    return true;
+  };
+
   useEffect(() => {
+    if (hasInitialized.current || state.currentUser) return;
+
     let retryCount = 0;
     const maxRetries = 2;
     let isMounted = true;
 
     const initializeUser = async () => {
-      if (!isMounted) return;
+      if (!isMounted || hasInitialized.current) return;
+
+      hasInitialized.current = true;
 
       try {
         console.log('Initializing user profile...');
         dispatch(gameActions.setLoading(true));
 
-        // Test connectivity first
-        const isConnected = await apiService.testConnection();
-        if (!isConnected) {
-          throw new Error('Server not available');
-        }
-
+        // Remove health check - directly try to get user profile
         const userProfile = await gameApiService.getUserProfile();
         console.log('User profile loaded:', userProfile);
 
@@ -52,6 +66,8 @@ export function useGameApi() {
           console.warn('Max retries reached for user profile initialization');
           dispatch(gameActions.setError('Cannot connect to server. Please check if the development server is running.'));
         } else {
+          // Reset flag to allow retry
+          hasInitialized.current = false;
           // Retry after a delay
           setTimeout(() => {
             if (isMounted && !state.currentUser) {
@@ -66,15 +82,13 @@ export function useGameApi() {
       }
     };
 
-    if (!state.currentUser && retryCount < maxRetries) {
-      console.log('No current user, initializing...');
-      initializeUser();
-    }
+    console.log('No current user, initializing...');
+    initializeUser();
 
     return () => {
       isMounted = false;
     };
-  }, []); // Remove state.currentUser dependency to prevent infinite loops
+  }, []); // Empty dependency array - only run once on mount
 
   // Setup game state polling when game changes
   useEffect(() => {
@@ -117,6 +131,11 @@ export function useGameApi() {
 
   // API operation functions
   const loadAvailableGames = useCallback(async (forceRefresh = false) => {
+    if (!forceRefresh && !canMakeApiCall()) {
+      console.log('Skipping loadAvailableGames - too frequent');
+      return;
+    }
+
     try {
       dispatch(gameActions.setLoading(true));
       dispatch(gameActions.setError(null));
@@ -137,18 +156,17 @@ export function useGameApi() {
       dispatch(gameActions.setLoading(true));
       dispatch(gameActions.setError(null));
 
-      // Test server connectivity first
-      console.log('Testing server connectivity before creating game...');
-      const isConnected = await apiService.testConnection();
-      if (!isConnected) {
-        throw new Error('Cannot connect to server. Please make sure the development server is running with "npm run dev".');
-      }
-
-      console.log('Server connectivity confirmed, creating game...');
+      // Remove health check - directly try to create game
+      console.log('Creating game...');
       const response = await apiService.createGame(settings);
 
       // Refresh available games to show the new game
-      await loadAvailableGames(true);
+      try {
+        const gamesResponse = await gameApiService.getAvailableGames(true);
+        dispatch(gameActions.setAvailableGames(gamesResponse.games));
+      } catch (refreshError) {
+        console.warn('Failed to refresh games after creation:', refreshError);
+      }
 
       return response;
     } catch (error) {
@@ -165,7 +183,7 @@ export function useGameApi() {
     } finally {
       dispatch(gameActions.setLoading(false));
     }
-  }, [dispatch, loadAvailableGames]);
+  }, [dispatch]);
 
   const joinGame = useCallback(async (gameId: string) => {
     try {
@@ -201,7 +219,12 @@ export function useGameApi() {
       dispatch(gameActions.setCurrentScreen('lobby'));
 
       // Refresh available games
-      await loadAvailableGames(true);
+      try {
+        const gamesResponse = await gameApiService.getAvailableGames(true);
+        dispatch(gameActions.setAvailableGames(gamesResponse.games));
+      } catch (refreshError) {
+        console.warn('Failed to refresh games after leaving:', refreshError);
+      }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to leave game';
       dispatch(gameActions.setError(errorMessage));
@@ -209,21 +232,15 @@ export function useGameApi() {
     } finally {
       dispatch(gameActions.setLoading(false));
     }
-  }, [dispatch, loadAvailableGames]);
+  }, [dispatch]);
 
   const startGame = useCallback(async (gameId: string) => {
     try {
       dispatch(gameActions.setLoading(true));
       dispatch(gameActions.setError(null));
 
-      // Test server connectivity first
-      console.log('Testing server connectivity before starting game...');
-      const isConnected = await apiService.testConnection();
-      if (!isConnected) {
-        throw new Error('Cannot connect to server. Please make sure the development server is running with "npm run dev".');
-      }
-
-      console.log('Server connectivity confirmed, starting game...');
+      // Remove health check - directly try to start game
+      console.log('Starting game...');
       const response = await apiService.startGame(gameId);
 
       // Update game state

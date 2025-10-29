@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useGame } from '../../contexts/GameContext';
 import { useGameApi } from '../../hooks/useGameApi';
 import { useServerStatus } from '../../hooks/useServerStatus';
@@ -21,22 +21,8 @@ export const LobbyScreen: React.FC = () => {
 
   const { isServerOnline, checkServerStatus } = useServerStatus();
 
-  // Load available games on component mount
-  useEffect(() => {
-    loadAvailableGames();
-  }, []); // Remove loadAvailableGames dependency to prevent infinite loops
-
-  // Auto-refresh games every 60 seconds (reduced frequency)
-  useEffect(() => {
-    const interval = setInterval(() => {
-      // Only refresh if server is online
-      if (isServerOnline) {
-        loadAvailableGames(true);
-      }
-    }, 60000);
-
-    return () => clearInterval(interval);
-  }, [isServerOnline]); // Remove loadAvailableGames dependency to prevent infinite loops
+  // Remove automatic loading and auto-refresh of games
+  // Games will only be loaded when user clicks the "Load Games" button
 
   // Handle creating a new game
   const handleCreateGame = async (settings: GameSettings) => {
@@ -99,22 +85,22 @@ export const LobbyScreen: React.FC = () => {
             Create a new game or join an existing one
           </p>
 
-          {/* Server Status Indicator */}
+          {/* Manual Server Check Button */}
           <div className="flex items-center justify-center gap-2 text-sm">
-            <div className={`w-2 h-2 rounded-full ${isServerOnline === null ? 'bg-gray-400' :
-              isServerOnline ? 'bg-green-500' : 'bg-red-500'
-              }`}></div>
-            <span className="text-game-text-muted">
-              {isServerOnline === null ? 'Checking server...' :
-                isServerOnline ? 'Server online' : 'Server offline'}
-            </span>
-            {isServerOnline === false && (
-              <button
-                onClick={checkServerStatus}
-                className="text-reddit-orange hover:text-reddit-orange-dark text-xs underline ml-2"
-              >
-                Retry
-              </button>
+            <button
+              onClick={checkServerStatus}
+              className="text-reddit-orange hover:text-reddit-orange-dark text-sm underline flex items-center gap-1"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Check Server Status
+            </button>
+            {isServerOnline !== null && (
+              <span className="text-game-text-muted flex items-center gap-1">
+                <div className={`w-2 h-2 rounded-full ${isServerOnline ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                {isServerOnline ? 'Server online' : 'Server offline'}
+              </span>
             )}
           </div>
         </div>
@@ -176,24 +162,42 @@ export const LobbyScreen: React.FC = () => {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-semibold text-game-text">Available Games</h2>
-                <button
-                  onClick={handleRefreshGames}
-                  disabled={isLoading}
-                  className="text-reddit-orange hover:text-reddit-orange-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 p-2 rounded focus-ring"
-                  title="Refresh games list"
-                >
-                  <svg className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                  </svg>
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleRefreshGames}
+                    disabled={isLoading}
+                    className="bg-reddit-orange hover:bg-reddit-orange-dark disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 rounded transition-colors duration-200 flex items-center gap-2"
+                  >
+                    <svg className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    {availableGames.length > 0 ? 'Refresh Games' : 'Load Games'}
+                  </button>
+                </div>
               </div>
 
-              <GameLobbyList
-                games={availableGames}
-                onJoinGame={handleJoinGame}
-                onSpectateGame={handleSpectateGame}
-                isLoading={isLoading}
-              />
+              {availableGames.length === 0 && !isLoading && (
+                <div className="text-center py-8 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
+                  <div className="space-y-3">
+                    <svg className="w-12 h-12 text-gray-400 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                    </svg>
+                    <div>
+                      <p className="text-gray-600 font-medium">No games loaded</p>
+                      <p className="text-gray-500 text-sm">Click "Load Games" to see available games</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {availableGames.length > 0 && (
+                <GameLobbyList
+                  games={availableGames}
+                  onJoinGame={handleJoinGame}
+                  onSpectateGame={handleSpectateGame}
+                  isLoading={isLoading}
+                />
+              )}
             </div>
           </div>
 

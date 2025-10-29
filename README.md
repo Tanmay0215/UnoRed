@@ -4,11 +4,11 @@ A fully-featured multiplayer UNO card game built for Reddit's developer platform
 
 ## What is UNO Game?
 
-UNO Game is a comprehensive implementation of the classic UNO card game that runs directly within Reddit posts as a React web application. The game features a complete lobby system where players can create customizable game rooms or join existing ones, followed by full UNO gameplay with all traditional cards including number cards (0-9), action cards (Skip, Reverse, Draw Two), and wild cards (Wild, Wild Draw Four). 
+UNO Game is a comprehensive implementation of the classic UNO card game that runs directly within Reddit posts as a React web application. The game features a complete three-screen experience: a sophisticated lobby system for game discovery and creation, full UNO gameplay with all 108 traditional cards, and a celebratory post-game screen with statistics and replay options.
 
-The game includes proper turn management, direction changes, color selection for wild cards, the iconic UNO call system, and a celebratory post-game screen with detailed statistics and rankings. Built with React 19 and TypeScript, it features advanced state management through GameContext, comprehensive API integration with retry logic and interceptors, and a mobile-first responsive design optimized for Reddit's ecosystem.
+The game includes all classic UNO elements: number cards (0-9 in four colors), action cards (Skip ⊘, Reverse ⟲, Draw Two +2), wild cards (Wild W, Wild Draw Four +4), proper turn management with direction changes, color selection for wild cards, the iconic UNO call system, and comprehensive multiplayer support for 2-10 players. Built with React 19 and TypeScript, it features advanced state management, real-time game synchronization, and a mobile-first responsive design optimized for Reddit's ecosystem.
 
-**Current Status**: The game features a complete frontend implementation with sophisticated lobby system, responsive game interface, comprehensive UNO gameplay mechanics, and a fully integrated backend with Express server, Redis persistence, and a complete UNO game engine for multiplayer functionality.
+**Current Status**: The game is a complete, production-ready implementation featuring a sophisticated frontend with three main screens (Lobby, Game, Post-Game), a fully integrated Express backend with Redis persistence, a complete UNO game engine with rule validation, real-time multiplayer functionality, and comprehensive mobile optimization with touch gestures and responsive layouts.
 
 ### Current Game Features
 
@@ -42,7 +42,7 @@ The game includes proper turn management, direction changes, color selection for
 - **Seamless Authentication**: Integrates with Reddit's user authentication and profile system, using real Reddit usernames and avatars
 - **Feed-Native Experience**: Appears in users' Reddit feeds like any other post but transforms into a full interactive React game when launched
 - **Moderator-Friendly**: Automatic post creation and moderator menu integration for easy subreddit deployment
-- **Advanced API Service**: Robust API layer with intelligent retry logic, timeout handling, and comprehensive error management specifically designed for Reddit's infrastructure
+- **Advanced API Service**: Robust API layer with intelligent retry logic (60-second timeout), comprehensive error management, and automatic server connectivity monitoring specifically designed for Reddit's infrastructure
 
 ### 🎨 **Reddit-Native Design System**
 
@@ -51,40 +51,120 @@ The game includes proper turn management, direction changes, color selection for
 - **Accessibility-First**: Custom UNO color system (#e53e3e red, #3182ce blue, #38a169 green, #d69e2e yellow) meets WCAG contrast requirements
 - **Mobile-Optimized**: Mobile-first responsive design specifically optimized for Reddit's mobile app experience
 
-### 🚀 **Advanced Lobby System**
+### 🚀 **Three-Screen Game Experience**
 
-- **Smart Game Discovery**: GameLobbyList component shows available games with real-time status indicators, player counts, and game settings
-- **Flexible Game Creation**: CreateGameForm with expandable settings including player limits (2-10), privacy controls, and spectator mode
-- **Live Player Management**: PlayerList component displays joined players with Reddit avatars, host indicators, and real-time status updates
-- **Intelligent Filtering**: Automatic game filtering by availability, player count, privacy settings, and spectator permissions
-- **Server Status Monitoring**: Real-time server connectivity indicators with automatic retry functionality
+- **Sophisticated Lobby System**: Complete game discovery with GameLobbyList showing available games, CreateGameForm with expandable settings (2-10 players, privacy controls, spectator mode), and PlayerList displaying joined players with Reddit avatars
+- **Immersive Game Screen**: Full GameBoard with virtual table layout, responsive PlayerHand with touch gestures, comprehensive ActionPanel with Play/Draw/UNO buttons, and real-time GameStatus indicators
+- **Celebratory Post-Game Screen**: Winner celebration with confetti animations, comprehensive statistics, player rankings, and replay options (Play Again, Create New Game, Return to Lobby)
+- **Intelligent Navigation**: Smooth transitions between screens with proper state management and error handling
 
 ### 🎯 **Complete UNO Experience**
 
-- **Virtual Game Table**: Full GameBoard implementation with discard pile, draw pile, and player positions arranged around a virtual table
-- **Advanced Card Interface**: PlayerHand component with responsive layouts (horizontal scroll on mobile, adaptive grid on desktop)
-- **Comprehensive Actions**: ActionPanel with Play Card, Draw Card, and UNO buttons featuring real-time state management and validation
+- **All 108 UNO Cards**: Complete card set with number cards (0-9), action cards (Skip ⊘, Reverse ⟲, Draw Two +2), and wild cards (Wild W, Wild Draw Four +4)
+- **Advanced Card Interface**: PlayerHand component with responsive layouts (horizontal scroll on mobile, adaptive grid on desktop) and double-tap to play functionality
 - **Interactive Wild Cards**: Touch-optimized color picker modal for wild card selection with visual feedback
-- **Live Game Status**: GameStatus component showing turn indicators, player information, and game state in real-time
 - **Smart Card Validation**: Real-time playable card detection with visual indicators and smooth animations
+- **Complete Rule Implementation**: Proper turn management, direction changes, UNO call system, and penalty enforcement
 
 ### 📱 **Cross-Platform Excellence**
 
-- **Touch-First Design**: PlayerHand optimized with minimum 44px touch targets, swipe navigation, and double-tap to play functionality
+- **Touch-First Design**: Optimized with minimum 44px touch targets, swipe navigation, and gesture recognition
 - **Responsive Layouts**: Automatically adapts between mobile (horizontal scroll), tablet (adaptive grid), and desktop (full grid) layouts
-- **Advanced Gesture System**: Supports tap selection, double-tap instant play, horizontal swipe navigation, and scroll hints
-- **Rich Animation System**: Comprehensive CSS keyframe animations for card plays, turn transitions, error feedback, and celebration effects
+- **Advanced Gesture System**: Supports tap selection, double-tap instant play, horizontal swipe navigation, and momentum scrolling
+- **Rich Animation System**: 30+ CSS keyframe animations for card plays, turn transitions, error feedback, and celebration effects
+- **Orientation Awareness**: Dynamic layouts that adapt to portrait/landscape orientations with optimized component placement
 
 ### 🏗️ **Modern Architecture & Performance**
 
 - **Type-Safe Development**: React 19 with TypeScript providing complete type safety across client, server, and shared modules
 - **Centralized State Management**: GameContext with reducer pattern for predictable state updates and debugging
 - **Modular Component Architecture**: Organized by feature (screens, lobby, game, UI) for maintainability and scalability
-- **Enterprise-Grade API Service**: Advanced GameApiService with intelligent retry policies, caching (10-second TTL), and optimistic updates
+- **Enterprise-Grade API Service**: Advanced GameApiService with intelligent retry policies, caching (15-second TTL), and optimistic updates
 - **Robust Error Handling**: Multi-layered error management with user-friendly messages and automatic retry mechanisms
-- **Performance Optimized**: Efficient re-rendering with React's concurrent features, optimized component updates, and smart state management
 - **Complete Game Engine**: Sophisticated UNO game engine with full rule validation, turn management, and state serialization
 - **Real-time Multiplayer**: Live game state synchronization with 10-second polling intervals and automatic server connectivity monitoring
+
+## Current Game Implementation
+
+### **Three Main Screens**
+
+The UNO game is built around three core screens that provide a complete gaming experience:
+
+#### **1. Lobby Screen (`LobbyScreen.tsx`)**
+- **Game Discovery**: Browse available games with real-time status indicators
+- **Game Creation**: Create custom games with settings for 2-10 players, privacy controls, and spectator options
+- **Server Status**: Real-time connectivity monitoring with automatic retry functionality
+- **Player Management**: View joined players with Reddit avatars and host indicators
+- **Auto-Refresh**: Games list refreshes every 60 seconds to show current availability
+
+#### **2. Game Screen (`GameScreen.tsx`)**
+- **Responsive Layout**: Adapts to portrait/landscape orientation with optimized component placement
+- **Game Board**: Virtual table showing discard pile, draw pile, and player positions
+- **Player Hand**: Touch-optimized card display with swipe navigation and playable card highlighting
+- **Action Panel**: Play Card, Draw Card, and UNO buttons with real-time validation
+- **Game Status**: Live turn indicators, player card counts, and game direction display
+- **Real-time Updates**: Game state synchronization every 10 seconds with optimistic updates
+
+#### **3. Post-Game Screen (`PostGameScreen.tsx`)**
+- **Winner Celebration**: Animated victory display with confetti and statistics
+- **Game Results**: Complete player rankings and final scores
+- **Replay Options**: Play Again (rematch), Create New Game, or Return to Lobby
+- **Previous Players**: Display of previous game participants for easy rematch coordination
+
+### **Core Game Components**
+
+#### **GameBoard Component**
+- Displays the central game area with discard pile and draw pile
+- Shows current color indicator and game direction arrows
+- Responsive design adapts to different screen sizes and orientations
+
+#### **PlayerHand Component**
+- **Mobile**: Horizontal scrolling with swipe gestures and momentum scrolling
+- **Desktop**: Grid layout with hover effects and mouse wheel support
+- **Touch Optimization**: 44px minimum touch targets for all interactive elements
+- **Visual Feedback**: Playable cards highlighted with pulsing indicators
+- **Double-tap to Play**: Instant card play with smooth animations
+
+#### **ActionPanel Component**
+- **Play Card**: Validates selection and handles wild card color picker
+- **Draw Card**: Draws from deck with automatic hand updates
+- **Call UNO**: Appears when player has 2 cards, required before playing second-to-last card
+- **Loading States**: Visual feedback during all actions with spinners and disabled states
+
+#### **GameStatus Component**
+- **Turn Indicators**: Clear display of whose turn it is with animated highlights
+- **Player Information**: All players' card counts, UNO status, and avatars
+- **Game Direction**: Visual arrows showing clockwise/counterclockwise play
+- **Real-time Updates**: Automatically updates as game state changes
+
+### **State Management Architecture**
+
+#### **GameContext (`GameContext.tsx`)**
+- **Centralized State**: Single source of truth for all game data
+- **Reducer Pattern**: Predictable state updates with action creators
+- **Type Safety**: Full TypeScript integration with shared interfaces
+- **Screen Navigation**: Manages transitions between lobby, game, and post-game screens
+
+#### **API Integration (`useGameApi.ts`)**
+- **Game Management**: Create, join, leave, and start games
+- **Game Actions**: Play cards, draw cards, call UNO with error handling
+- **Real-time Polling**: Automatic game state synchronization
+- **Optimistic Updates**: Immediate UI feedback with server reconciliation
+- **Error Recovery**: Comprehensive error handling with user-friendly messages
+
+### **Game Logic Implementation**
+
+#### **Card Validation (`gameUtils.ts`)**
+- **Playable Card Detection**: Automatic highlighting of valid moves
+- **Color Matching**: Supports color, number, and symbol matching rules
+- **Wild Card Handling**: Special logic for wild and wild draw four cards
+- **Turn Management**: Proper turn advancement with skip and reverse logic
+
+#### **Real-time Features**
+- **Polling System**: 10-second intervals for game state updates
+- **Optimistic Updates**: Immediate UI feedback for better user experience
+- **Server Status Monitoring**: Automatic connectivity checks with retry logic
+- **Error Handling**: Graceful degradation when server is unavailable
 
 ## Technology Stack
 
@@ -94,12 +174,31 @@ The game includes proper turn management, direction changes, color selection for
 - **[Express](https://expressjs.com/)**: Backend API server for game logic and Reddit integration
 - **[Tailwind CSS](https://tailwindcss.com/)**: Utility-first CSS framework with custom UNO theming
 - **[TypeScript](https://www.typescriptlang.org/)**: Full type safety across client, server, and shared modules
+- **[Redis](https://redis.io/)**: Data persistence layer for game state and player sessions (via Devvit)
+
+### **Key Libraries & Tools**
+
+- **State Management**: React Context with useReducer for predictable state updates
+- **API Layer**: Custom ApiService with retry logic, caching, and error handling
+- **Game Engine**: Complete UNO rule implementation with serialization support
+- **Responsive Design**: CSS Grid, Flexbox, and custom media queries for cross-device compatibility
+- **Touch Optimization**: Custom gesture handling for mobile-first experience
 
 ## How to Play UNO Game
 
 ### 🎯 **Game Objective**
 
 Be the first player to get rid of all your cards! When you have only one card left, don't forget to call "UNO!" or you'll be penalized with additional cards.
+
+### 🎮 **Game Flow Overview**
+
+The UNO game follows a three-screen flow designed for optimal user experience:
+
+1. **Lobby Screen**: Browse and join games, or create your own custom game
+2. **Game Screen**: Play UNO with real-time multiplayer functionality
+3. **Post-Game Screen**: View results, celebrate winners, and start new games
+
+Each screen is fully responsive and optimized for both mobile and desktop play.
 
 ### 🚀 **Getting Started**
 
@@ -441,6 +540,14 @@ The `npm run dev` command runs three processes concurrently:
 - **Server Build**: Vite watches and rebuilds Express API in `src/server/`
 - **Devvit Playtest**: Creates a test subreddit and provides live Reddit integration
 
+### Testing the Game
+
+1. Run `npm run dev` to start the development environment
+2. Open the provided playtest URL (e.g., `https://www.reddit.com/r/unohl_dev?playtest=unohl`)
+3. Click "Launch App" to open the game in full-screen mode
+4. The game will automatically load the lobby screen where you can create or join games
+5. Server connectivity is monitored in real-time with visual indicators
+
 ### Development Commands
 
 - `npm run dev` - Full development environment with live reloading
@@ -571,12 +678,12 @@ dispatch(gameActions.setSelectedCard(card));
 
 // Advanced API service with caching and optimistic updates
 const gameApiService = new GameApiService({
-  cacheTimeout: 10000, // 10-second cache TTL
-  pollingInterval: 5000, // 5-second polling for real-time updates
+  cacheTimeout: 15000, // 15-second cache TTL
+  pollingInterval: 10000, // 10-second polling for real-time updates
   optimisticUpdates: true,
   retryConfig: {
     maxRetries: 2,
-    retryDelay: 1000
+    retryDelay: 2000
   }
 });
 ```

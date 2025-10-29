@@ -34,7 +34,7 @@ interface ApiServiceConfig {
 
 class ApiService {
   private baseUrl = '/api';
-  private timeout = 30000; // 30 seconds
+  private timeout = 60000; // 60 seconds - increased for Devvit environment
   private retryConfig: RetryConfig = {
     maxRetries: 1, // Reduced to 1 retry to prevent infinite loops
     retryDelay: 2000, // 2 second base delay
@@ -169,17 +169,28 @@ class ApiService {
 
         // Create AbortController for timeout
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), this.timeout);
+        const timeoutId = setTimeout(() => {
+          console.log(`Request timeout after ${this.timeout}ms for ${requestConfig.url}`);
+          controller.abort();
+        }, this.timeout);
 
         // Make the request
         console.log('Making API request to:', requestConfig.url);
-        let response = await fetch(requestConfig.url, {
-          ...requestConfig,
-          signal: controller.signal,
-        });
-        console.log('API response status:', response.status);
+        let response: Response;
 
-        // Clear timeout
+        try {
+          response = await fetch(requestConfig.url, {
+            ...requestConfig,
+            signal: controller.signal,
+          });
+          console.log('API response status:', response.status);
+        } catch (fetchError) {
+          // Clear timeout on any fetch error
+          clearTimeout(timeoutId);
+          throw fetchError;
+        }
+
+        // Clear timeout on success
         clearTimeout(timeoutId);
 
         // Apply response interceptors
@@ -211,6 +222,18 @@ class ApiService {
 
       } catch (error) {
         const apiError = error instanceof Error ? error : new Error('An unexpected error occurred');
+
+        // Handle AbortError specifically
+        if (apiError.name === 'AbortError' || apiError.message.includes('aborted')) {
+          const timeoutError = new Error(`Request timeout after ${this.timeout}ms`);
+          timeoutError.name = 'TimeoutError';
+          lastError = timeoutError;
+
+          console.log(`Request aborted/timed out for ${endpoint}`);
+
+          // Don't retry on timeout errors
+          throw timeoutError;
+        }
 
         // Apply error interceptors
         let processedError = apiError;
@@ -344,7 +367,7 @@ class ApiService {
       const originalTimeout = this.timeout;
 
       this.retryConfig.maxRetries = 0;
-      this.timeout = 5000; // 5 second timeout for connection test
+      this.timeout = 15000; // 15 second timeout for connection test - increased for Devvit
 
       await this.healthCheck();
 
@@ -354,8 +377,8 @@ class ApiService {
       return true;
     } catch (error) {
       // Restore original config
-      this.retryConfig.maxRetries = 2;
-      this.timeout = 30000;
+      this.retryConfig.maxRetries = 1;
+      this.timeout = 60000;
       console.error('Server connection test failed:', error);
       return false;
     }
