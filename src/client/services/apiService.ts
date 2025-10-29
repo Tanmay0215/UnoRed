@@ -36,13 +36,22 @@ class ApiService {
   private baseUrl = '/api';
   private timeout = 30000; // 30 seconds
   private retryConfig: RetryConfig = {
-    maxRetries: 3,
+    maxRetries: 2, // Reduced from 3 to 2
     retryDelay: 1000, // 1 second base delay
     retryCondition: (error: Error, attempt: number) => {
-      // Retry on network errors or 5xx server errors
+      // Retry on network errors or 5xx server errors, but be more selective
       const isNetworkError = error.message.includes('fetch') || error.message.includes('network');
       const isServerError = error.message.includes('HTTP 5');
-      const shouldRetry = (isNetworkError || isServerError) && attempt < this.retryConfig.maxRetries;
+      const isTimeoutError = error.message.includes('timeout') || error.message.includes('aborted');
+
+      // Don't retry on "failed to fetch" if it's likely a server not running issue
+      const isFailedToFetch = error.message.toLowerCase().includes('failed to fetch');
+      if (isFailedToFetch && attempt >= 2) {
+        console.log(`Not retrying "failed to fetch" after ${attempt} attempts - server likely not running`);
+        return false;
+      }
+
+      const shouldRetry = (isNetworkError || isServerError || isTimeoutError) && attempt < this.retryConfig.maxRetries;
 
       console.log(`Retry condition check - attempt ${attempt}, error: ${error.message}, shouldRetry: ${shouldRetry}`);
       return shouldRetry;
@@ -322,6 +331,28 @@ class ApiService {
    */
   async healthCheck(): Promise<{ status: string; timestamp: string }> {
     return this.fetchApi<{ status: string; timestamp: string }>('/health');
+  }
+
+  /**
+   * Test server connectivity with minimal retry
+   */
+  async testConnection(): Promise<boolean> {
+    try {
+      // Temporarily disable retries for connection test
+      const originalMaxRetries = this.retryConfig.maxRetries;
+      this.retryConfig.maxRetries = 0;
+
+      await this.healthCheck();
+
+      // Restore original retry config
+      this.retryConfig.maxRetries = originalMaxRetries;
+      return true;
+    } catch (error) {
+      // Restore original retry config
+      this.retryConfig.maxRetries = 2;
+      console.error('Server connection test failed:', error);
+      return false;
+    }
   }
 
   /**

@@ -69,27 +69,56 @@ export class GameEngineAdapterService implements GameEngineAdapter {
 
   initializeGame(players: string[]): GameEngineState {
     try {
+      console.log('GameEngineAdapterService: Initializing game with players:', players);
+
       // Create a new game using the shared game engine
       const gameId = 'game_' + Date.now();
+      console.log('GameEngineAdapterService: Creating game with ID:', gameId);
+
       let gameState = UnoGameEngine.createGame(gameId);
+      console.log('GameEngineAdapterService: Game created successfully');
 
       // Add players to the game
       for (const playerId of players) {
+        console.log('GameEngineAdapterService: Adding player:', playerId);
         const result = UnoGameEngine.addPlayer(gameState, { id: playerId, name: playerId });
         if (!result.success) {
+          console.error('GameEngineAdapterService: Failed to add player:', playerId, result.error);
           throw new Error(result.error?.message || 'Failed to add player');
         }
         gameState = result.gameState;
+        console.log('GameEngineAdapterService: Player added successfully:', playerId);
       }
 
       // Start the game
+      console.log('GameEngineAdapterService: Starting game...');
       const startResult = UnoGameEngine.startGame(gameState);
       if (!startResult.success) {
+        console.error('GameEngineAdapterService: Failed to start game:', startResult.error);
         throw new Error(startResult.error?.message || 'Failed to start game');
       }
 
-      return this.convertFromSharedGameState(startResult.gameState);
+      console.log('GameEngineAdapterService: Game started successfully');
+      console.log('GameEngineAdapterService: Final game state:', {
+        id: startResult.gameState.id,
+        status: startResult.gameState.status,
+        playerCount: startResult.gameState.players.length,
+        drawPileSize: startResult.gameState.drawPile.length,
+        discardPileSize: startResult.gameState.discardPile.length
+      });
+
+      const legacyState = this.convertFromSharedGameState(startResult.gameState);
+      console.log('GameEngineAdapterService: Converted to legacy state:', {
+        players: legacyState.players,
+        currentPlayerIndex: legacyState.currentPlayerIndex,
+        gamePhase: legacyState.gamePhase,
+        drawPileSize: legacyState.drawPile.length,
+        discardPileSize: legacyState.discardPile.length
+      });
+
+      return legacyState;
     } catch (error) {
+      console.error('GameEngineAdapterService: Error during game initialization:', error);
       throw new Error(`Failed to initialize game: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }

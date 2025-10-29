@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useGame } from '../../contexts/GameContext';
 import { useGameApi } from '../../hooks/useGameApi';
+import { useServerStatus } from '../../hooks/useServerStatus';
 import { CreateGameForm } from '../lobby/CreateGameForm';
 import { GameLobbyList } from '../lobby/GameLobbyList';
 import { PlayerList } from '../lobby/PlayerList';
@@ -9,7 +10,7 @@ import { GameSettings } from '../../../shared/types/api';
 export const LobbyScreen: React.FC = () => {
   const { state } = useGame();
   const { availableGames, currentUser, isLoading, error } = state;
-  
+
   const {
     loadAvailableGames,
     createGame,
@@ -17,6 +18,8 @@ export const LobbyScreen: React.FC = () => {
     startGame,
     clearError,
   } = useGameApi();
+
+  const { isServerOnline, checkServerStatus } = useServerStatus();
 
   // Load available games on component mount
   useEffect(() => {
@@ -77,7 +80,7 @@ export const LobbyScreen: React.FC = () => {
   };
 
   // Check if user is in a lobby (for showing PlayerList)
-  const currentLobby = availableGames.find(game => 
+  const currentLobby = availableGames.find(game =>
     game.players.some(player => player.id === currentUser?.id)
   );
 
@@ -92,7 +95,41 @@ export const LobbyScreen: React.FC = () => {
           <p className="text-game-text-muted">
             Create a new game or join an existing one
           </p>
+
+          {/* Server Status Indicator */}
+          <div className="flex items-center justify-center gap-2 text-sm">
+            <div className={`w-2 h-2 rounded-full ${isServerOnline === null ? 'bg-gray-400' :
+              isServerOnline ? 'bg-green-500' : 'bg-red-500'
+              }`}></div>
+            <span className="text-game-text-muted">
+              {isServerOnline === null ? 'Checking server...' :
+                isServerOnline ? 'Server online' : 'Server offline'}
+            </span>
+            {isServerOnline === false && (
+              <button
+                onClick={checkServerStatus}
+                className="text-reddit-orange hover:text-reddit-orange-dark text-xs underline ml-2"
+              >
+                Retry
+              </button>
+            )}
+          </div>
         </div>
+
+        {/* Server Offline Warning */}
+        {isServerOnline === false && (
+          <div className="bg-yellow-100 border border-yellow-400 text-yellow-800 px-4 py-3 rounded flex items-start gap-3">
+            <svg className="w-5 h-5 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+            </svg>
+            <div>
+              <p className="font-medium">Server is not running</p>
+              <p className="text-sm mt-1">
+                Please start the development server by running <code className="bg-yellow-200 px-1 rounded">npm run dev</code> in your terminal.
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* Error Display */}
         {error && (
@@ -126,7 +163,7 @@ export const LobbyScreen: React.FC = () => {
           <div className="lg:col-span-2 space-y-8">
             {/* Create Game Form */}
             {!currentLobby && (
-              <CreateGameForm 
+              <CreateGameForm
                 onCreateGame={handleCreateGame}
                 isLoading={isLoading}
               />
@@ -147,7 +184,7 @@ export const LobbyScreen: React.FC = () => {
                   </svg>
                 </button>
               </div>
-              
+
               <GameLobbyList
                 games={availableGames}
                 onJoinGame={handleJoinGame}

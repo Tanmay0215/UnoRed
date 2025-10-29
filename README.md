@@ -8,6 +8,8 @@ UNO Game is a comprehensive implementation of the classic UNO card game that run
 
 The game includes proper turn management, direction changes, color selection for wild cards, the iconic UNO call system, and a celebratory post-game screen with detailed statistics and rankings. Built with React 19 and TypeScript, it features advanced state management through GameContext, comprehensive API integration with retry logic and interceptors, and a mobile-first responsive design optimized for Reddit's ecosystem.
 
+**Current Status**: The game features a complete frontend implementation with sophisticated lobby system, responsive game interface, and comprehensive UNO gameplay mechanics. The backend integration is actively being developed to support full multiplayer functionality.
+
 ### Core Game Features
 
 - **Complete UNO Card Set**: All 108 cards including number cards (0-9 in four colors), action cards (Skip ⊘, Reverse ⟲, Draw Two +2), and wild cards (Wild W, Wild Draw Four +4)
@@ -26,7 +28,7 @@ The game includes proper turn management, direction changes, color selection for
 - **Seamless Authentication**: Integrates with Reddit's user authentication and profile system, using real Reddit usernames and avatars
 - **Feed-Native Experience**: Appears in users' Reddit feeds like any other post but transforms into a full interactive React game when launched
 - **Moderator-Friendly**: Automatic post creation and moderator menu integration for easy subreddit deployment
-- **Advanced API Service**: Robust API layer with request/response interceptors, exponential backoff retry logic, timeout handling, and Reddit-specific error management
+- **Advanced API Service**: Robust API layer with intelligent retry logic, timeout handling, and comprehensive error management specifically designed for Reddit's infrastructure
 
 ### 🎨 **Reddit-Native Design System**
 
@@ -39,8 +41,9 @@ The game includes proper turn management, direction changes, color selection for
 
 - **Smart Game Discovery**: GameLobbyList component shows available games with real-time status indicators, player counts, and game settings
 - **Flexible Game Creation**: CreateGameForm with expandable settings including player limits (2-10), privacy controls, and spectator mode
-- **Live Player Management**: PlayerList component displays joined players with Reddit avatars, host indicators, and real-time online status
+- **Live Player Management**: PlayerList component displays joined players with Reddit avatars, host indicators, and real-time status updates
 - **Intelligent Filtering**: Automatic game filtering by availability, player count, privacy settings, and spectator permissions
+- **Server Status Monitoring**: Real-time server connectivity indicators with automatic retry functionality
 
 ### 🎯 **Complete UNO Experience**
 
@@ -49,6 +52,7 @@ The game includes proper turn management, direction changes, color selection for
 - **Comprehensive Actions**: ActionPanel with Play Card, Draw Card, and UNO buttons featuring real-time state management and validation
 - **Interactive Wild Cards**: Touch-optimized color picker modal for wild card selection with visual feedback
 - **Live Game Status**: GameStatus component showing turn indicators, player information, and game state in real-time
+- **Smart Card Validation**: Real-time playable card detection with visual indicators and smooth animations
 
 ### 📱 **Cross-Platform Excellence**
 
@@ -62,9 +66,10 @@ The game includes proper turn management, direction changes, color selection for
 - **Type-Safe Development**: React 19 with TypeScript providing complete type safety across client, server, and shared modules
 - **Centralized State Management**: GameContext with reducer pattern for predictable state updates and debugging
 - **Modular Component Architecture**: Organized by feature (screens, lobby, game, UI) for maintainability and scalability
-- **Enterprise-Grade API Service**: Advanced ApiService class with configurable retry policies, request/response interceptors, timeout management, and comprehensive error handling
-- **Robust Error Handling**: Multi-layered error management with Reddit-specific error codes, user-friendly messages, and automatic retry mechanisms
+- **Enterprise-Grade API Service**: Advanced ApiService class with intelligent retry policies, timeout management, and comprehensive error handling
+- **Robust Error Handling**: Multi-layered error management with user-friendly messages and automatic retry mechanisms
 - **Performance Optimized**: Efficient re-rendering with React's concurrent features, optimized component updates, and smart state management
+- **Complete Game Engine**: Sophisticated UNO game engine with full rule validation, turn management, and state serialization
 
 ## Technology Stack
 
@@ -88,23 +93,25 @@ Be the first player to get rid of all your cards! When you have only one card le
 1. **Find the Game**: Locate the UNO Game post in your Reddit feed or target subreddit
 2. **Launch the App**: Click the "Launch App" button to open the game in full-screen webview mode
 3. **Instant Play**: The React application loads directly in your browser - no downloads, installations, or external sites needed!
+4. **Server Check**: The game automatically checks server connectivity and displays status indicators
 
 #### **Step 2: Create or Join a Game**
 
 **Creating a New Game:**
 
-1. **Quick Start**: On the lobby screen, click "Create Game (Default Settings)" for instant 4-player public game
-2. **Custom Settings**: Click the expand arrow to access advanced options:
-   - **Player Limit**: Drag the slider to select 2-10 players (visual feedback shows selection)
+1. **Quick Start**: On the lobby screen, click "Create Game" for instant 4-player public game
+2. **Custom Settings**: Expand the form to access advanced options:
+   - **Player Limit**: Adjust slider to select 2-10 players (visual feedback shows selection)
    - **Privacy Settings**: Toggle "Private Game" for invite-only access
    - **Spectator Mode**: Enable "Allow Spectators" to let others watch your game
+   - **Turn Time Limit**: Set time limits for player turns (optional)
    - **Visual Feedback**: All toggles show Reddit orange when enabled with smooth animations
 3. **Create & Wait**: Click "Create Game" and wait in the lobby for players to join
 4. **Host Controls**: As the host, you can start the game once you have at least 2 players
 
 **Joining an Existing Game:**
 
-1. **Browse Games**: Scroll through the "Available Games" list showing all public lobbies
+1. **Browse Games**: Scroll through the "Available Games" list showing all public lobbies with auto-refresh every 30 seconds
 2. **Game Information**: Each game displays:
    - Host username with Reddit avatar
    - Current player count vs. maximum (e.g., "3/4 players")
@@ -112,6 +119,7 @@ Be the first player to get rid of all your cards! When you have only one card le
    - Settings icons: Private lock, Spectator eye, creation timestamp
 3. **Join Process**: Click "Join Game" on any available game (green status only)
 4. **Lobby Experience**: Wait in the PlayerList component showing all joined players with avatars and host indicator
+5. **Manual Refresh**: Use the refresh button to manually update the games list
 
 #### **Step 3: Understanding the Game Interface**
 
@@ -127,6 +135,7 @@ Be the first player to get rid of all your cards! When you have only one card le
 - **PlayerHand (Bottom)**: Your cards with responsive layouts and touch-friendly interactions
 - **ActionPanel (Side/Bottom)**: Play Card, Draw Card, and UNO buttons with real-time status updates and loading states
 - **GameStatus (Side/Top)**: Current turn indicator, all players' card counts, UNO status, and game direction arrows
+- **Header Controls**: Game refresh button and leave game option with loading states
 
 #### **Step 4: Playing Your Turn**
 

@@ -14,12 +14,12 @@ export class GameManagerService implements GameManager {
     private notificationManager?: NotificationManager,
     private cleanupManager?: CleanupManager,
     private gameEngineAdapter?: GameEngineAdapter
-  ) {}
+  ) { }
 
   async createGame(subredditName: string, creatorUsername: string, settings: LobbySettings): Promise<GameSession> {
     const gameId = generateGameId();
     const now = new Date();
-    
+
     const gameSession: GameSession = {
       id: gameId,
       subredditName,
@@ -47,7 +47,7 @@ export class GameManagerService implements GameManager {
     }
 
     const gameSession = deserializeGameSession(gameData);
-    
+
     if (gameSession.status !== 'waiting') {
       throw new GameError(ErrorCodes.GAME_ALREADY_STARTED, 'Game has already started');
     }
@@ -94,7 +94,7 @@ export class GameManagerService implements GameManager {
     }
 
     const gameSession = deserializeGameSession(gameData);
-    
+
     if (!validatePlayerInGame(gameSession, username)) {
       throw new GameError(ErrorCodes.PLAYER_NOT_IN_GAME, 'Player is not in this game');
     }
@@ -114,19 +114,19 @@ export class GameManagerService implements GameManager {
       // Process the action using the game engine
       try {
         gameSession.gameEngineState = this.gameEngineAdapter.processAction(gameSession.gameEngineState, username, action);
-        
+
         // Update current player from game engine state
         const currentPlayer = this.gameEngineAdapter.getCurrentPlayer(gameSession.gameEngineState);
         if (currentPlayer) {
           gameSession.currentPlayer = currentPlayer;
         }
-        
+
         // Update player hands in Redis
         for (const playerId of gameSession.players) {
           const playerHand = this.gameEngineAdapter.getPlayerHand(gameSession.gameEngineState, playerId);
           await this.redis.set(RedisKeys.playerHand(gameId, playerId), JSON.stringify(playerHand));
         }
-        
+
         // Check if game is complete
         if (this.gameEngineAdapter.isGameComplete(gameSession.gameEngineState)) {
           const winner = this.gameEngineAdapter.getWinner(gameSession.gameEngineState);
@@ -167,15 +167,15 @@ export class GameManagerService implements GameManager {
 
     // Record the action in game events
     const gameEvent: GameEvent = {
-      type: action.type === 'play_card' ? 'card_played' : 
-            action.type === 'draw_card' ? 'card_drawn' : 'uno_called',
+      type: action.type === 'play_card' ? 'card_played' :
+        action.type === 'draw_card' ? 'card_drawn' : 'uno_called',
       playerId: username,
       timestamp: action.timestamp,
       data: action
     };
-    
+
     gameSession.events.push(gameEvent);
-    
+
     gameSession.updatedAt = new Date();
     const serializedGame = serializeGameSession(gameSession);
     await this.redis.hset(RedisKeys.game(gameId), serializedGame);
@@ -186,7 +186,7 @@ export class GameManagerService implements GameManager {
     if (this.notificationManager) {
       try {
         await this.notificationManager.updateGamePost(gameId, updatedGameState);
-        
+
         // Create comments for significant events
         if (action.type === 'call_uno') {
           await this.notificationManager.createGameComment(gameId, gameEvent);
@@ -230,7 +230,7 @@ export class GameManagerService implements GameManager {
     // 4. Update current color if wild card
     // 5. Apply card effects (skip, reverse, draw2, etc.)
     // 6. Advance to next player
-    
+
     // For now, just update the current player to simulate turn progression
     const currentPlayerIndex = gameSession.players.indexOf(gameSession.currentPlayer);
     const nextPlayerIndex = (currentPlayerIndex + 1) % gameSession.players.length;
@@ -238,7 +238,7 @@ export class GameManagerService implements GameManager {
     if (nextPlayer) {
       gameSession.currentPlayer = nextPlayer;
     }
-    
+
     // Update game engine state placeholder
     if (gameSession.gameEngineState) {
       gameSession.gameEngineState.currentPlayerIndex = nextPlayerIndex;
@@ -255,7 +255,7 @@ export class GameManagerService implements GameManager {
     // 2. Add card(s) to player's hand
     // 3. Check if player can play the drawn card immediately
     // 4. Advance to next player if no playable card
-    
+
     // For now, just update the current player to simulate turn progression
     const currentPlayerIndex = gameSession.players.indexOf(gameSession.currentPlayer);
     const nextPlayerIndex = (currentPlayerIndex + 1) % gameSession.players.length;
@@ -263,7 +263,7 @@ export class GameManagerService implements GameManager {
     if (nextPlayer) {
       gameSession.currentPlayer = nextPlayer;
     }
-    
+
     // Update game engine state placeholder
     if (gameSession.gameEngineState) {
       gameSession.gameEngineState.currentPlayerIndex = nextPlayerIndex;
@@ -275,7 +275,7 @@ export class GameManagerService implements GameManager {
     // 1. Mark player as having called UNO
     // 2. Validate player has exactly 1 card remaining
     // 3. Apply penalties to other players who didn't call UNO when they should have
-    
+
     // For now, just record that the player called UNO
     if (gameSession.gameEngineState && gameSession.gameEngineState.hands) {
       // This is a placeholder - in real implementation, game engine would handle this
@@ -286,7 +286,7 @@ export class GameManagerService implements GameManager {
   async getGameState(gameId: string): Promise<UnoGameState> {
     // First try to get game data
     const gameData = await this.redis.hgetall(RedisKeys.game(gameId));
-    
+
     if (gameData && gameData.id) {
       const gameSession = deserializeGameSession(gameData);
       return transformGameSessionToState(gameSession);
@@ -297,7 +297,7 @@ export class GameManagerService implements GameManager {
     if (lobbyData && lobbyData.id) {
       // Convert lobby to basic game state
       const lobby = deserializeLobby(lobbyData);
-      
+
       return {
         id: gameId,
         players: lobby.players.map((username: string) => ({
@@ -338,8 +338,8 @@ export class GameManagerService implements GameManager {
       type: 'game_ended',
       playerId: winner || gameSession.players[0] || 'unknown',
       timestamp: Date.now(),
-      data: { 
-        reason, 
+      data: {
+        reason,
         winner,
         duration: Math.round(duration / 60) // duration in minutes
       }
@@ -366,7 +366,7 @@ export class GameManagerService implements GameManager {
           finalGameState.winner = winner;
           finalGameState.gamePhase = 'finished';
         }
-        
+
         await this.notificationManager.updateGamePost(gameId, finalGameState);
         await this.notificationManager.createGameComment(gameId, endEvent);
       } catch (error) {
@@ -379,7 +379,7 @@ export class GameManagerService implements GameManager {
       try {
         // Archive the game first, then schedule it for cleanup after some time
         await this.cleanupManager.archiveCompletedGames([gameId]);
-        
+
         // Add to cleanup queue for later removal (will be processed by background maintenance)
         setTimeout(async () => {
           try {
@@ -402,15 +402,18 @@ export class GameManagerService implements GameManager {
   }
 
   async startGameFromLobby(lobbyId: string, lobby: any): Promise<GameSession> {
+    console.log('GameManagerService: Starting game from lobby:', lobbyId, 'with players:', lobby.players);
     const now = new Date();
-    
+
     // Initialize the game using the game engine adapter
     let gameEngineState;
     if (this.gameEngineAdapter) {
       try {
+        console.log('GameManagerService: Initializing game engine...');
         gameEngineState = this.gameEngineAdapter.initializeGame(lobby.players);
+        console.log('GameManagerService: Game engine initialized successfully');
       } catch (error) {
-        console.error('Failed to initialize game engine:', error);
+        console.error('GameManagerService: Failed to initialize game engine:', error);
         // Fallback to basic state
         gameEngineState = {
           players: lobby.players,
@@ -436,7 +439,7 @@ export class GameManagerService implements GameManager {
         gamePhase: 'playing'
       };
     }
-    
+
     // Create a game session from the lobby
     const gameSession: GameSession = {
       id: lobbyId, // Use the same ID for seamless transition
@@ -471,9 +474,9 @@ export class GameManagerService implements GameManager {
       try {
         const gameState = transformGameSessionToState(gameSession);
         gameState.gamePhase = 'playing'; // Update phase to playing
-        
+
         await this.notificationManager.updateGamePost(lobbyId, gameState);
-        
+
         const startEvent: GameEvent = {
           type: 'game_started',
           playerId: lobby.creatorUsername,
@@ -498,7 +501,7 @@ export class GameManagerService implements GameManager {
       }
 
       const gameSession = deserializeGameSession(gameData);
-      
+
       if (!validatePlayerInGame(gameSession, username)) {
         return; // Player not in game
       }
@@ -509,7 +512,7 @@ export class GameManagerService implements GameManager {
         const playerIndex = gameSession.players.indexOf(username);
         if (playerIndex !== -1) {
           gameSession.players.splice(playerIndex, 1);
-          
+
           // If it was the current player's turn, advance to next player
           if (gameSession.currentPlayer === username) {
             const nextPlayerIndex = playerIndex % gameSession.players.length;
@@ -518,9 +521,9 @@ export class GameManagerService implements GameManager {
               gameSession.currentPlayer = nextPlayer;
             }
           }
-          
+
           gameSession.updatedAt = new Date();
-          
+
           // Record disconnection event
           const disconnectEvent: GameEvent = {
             type: 'player_left',
@@ -529,14 +532,14 @@ export class GameManagerService implements GameManager {
             data: { reason: 'disconnection', remainingPlayers: gameSession.players.length }
           };
           gameSession.events.push(disconnectEvent);
-          
+
           const serializedGame = serializeGameSession(gameSession);
           await this.redis.hset(RedisKeys.game(gameId), serializedGame);
-          
+
           // Clean up player's hand and session
           await this.redis.del(RedisKeys.playerHand(gameId, username));
           await this.redis.del(RedisKeys.playerActiveGame(username));
-          
+
           // Notify remaining players
           if (this.notificationManager) {
             try {
@@ -562,15 +565,15 @@ export class GameManagerService implements GameManager {
     try {
       // Get player's active game
       const activeGameId = await this.redis.get(RedisKeys.playerActiveGame(username));
-      
+
       if (activeGameId) {
         await this.handlePlayerDisconnection(activeGameId, username);
       }
-      
+
       // Clean up player session data
       await this.redis.del(RedisKeys.playerSession(username));
       await this.redis.del(RedisKeys.playerActiveGame(username));
-      
+
       // Add to cleanup queue if cleanup manager is available
       if (this.cleanupManager) {
         await this.cleanupManager.addToCleanupQueue(username, 'session');

@@ -43,7 +43,7 @@ export function useGameApi() {
   // Setup game state polling when game changes
   useEffect(() => {
     const gameId = state.gameState?.id;
-    
+
     if (gameId && gameId !== currentGameIdRef.current) {
       // Stop previous polling
       if (currentGameIdRef.current) {
@@ -84,7 +84,7 @@ export function useGameApi() {
     try {
       dispatch(gameActions.setLoading(true));
       dispatch(gameActions.setError(null));
-      
+
       const response = await gameApiService.getAvailableGames(forceRefresh);
       dispatch(gameActions.setAvailableGames(response.games));
     } catch (error) {
@@ -100,15 +100,29 @@ export function useGameApi() {
     try {
       dispatch(gameActions.setLoading(true));
       dispatch(gameActions.setError(null));
-      
+
+      // Test server connectivity first
+      console.log('Testing server connectivity before creating game...');
+      const isConnected = await apiService.testConnection();
+      if (!isConnected) {
+        throw new Error('Cannot connect to server. Please make sure the development server is running with "npm run dev".');
+      }
+
+      console.log('Server connectivity confirmed, creating game...');
       const response = await apiService.createGame(settings);
-      
+
       // Refresh available games to show the new game
       await loadAvailableGames(true);
-      
+
       return response;
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to create game';
+      let errorMessage = error instanceof Error ? error.message : 'Failed to create game';
+
+      // Provide more helpful error messages
+      if (errorMessage.includes('failed to fetch') || errorMessage.includes('fetch')) {
+        errorMessage = 'Cannot connect to server. Please make sure the development server is running with "npm run dev".';
+      }
+
       dispatch(gameActions.setError(errorMessage));
       console.error('Failed to create game:', error);
       throw error;
@@ -121,13 +135,13 @@ export function useGameApi() {
     try {
       dispatch(gameActions.setLoading(true));
       dispatch(gameActions.setError(null));
-      
+
       const response = await apiService.joinGame(gameId);
-      
+
       // Update game state and switch to game screen
       dispatch(gameActions.setGameState(response.gameState));
       dispatch(gameActions.setCurrentScreen('game'));
-      
+
       return response;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to join game';
@@ -143,13 +157,13 @@ export function useGameApi() {
     try {
       dispatch(gameActions.setLoading(true));
       dispatch(gameActions.setError(null));
-      
+
       await apiService.leaveGame(gameId);
-      
+
       // Reset game state and return to lobby
       dispatch(gameActions.resetGameState());
       dispatch(gameActions.setCurrentScreen('lobby'));
-      
+
       // Refresh available games
       await loadAvailableGames(true);
     } catch (error) {
@@ -165,15 +179,29 @@ export function useGameApi() {
     try {
       dispatch(gameActions.setLoading(true));
       dispatch(gameActions.setError(null));
-      
+
+      // Test server connectivity first
+      console.log('Testing server connectivity before starting game...');
+      const isConnected = await apiService.testConnection();
+      if (!isConnected) {
+        throw new Error('Cannot connect to server. Please make sure the development server is running with "npm run dev".');
+      }
+
+      console.log('Server connectivity confirmed, starting game...');
       const response = await apiService.startGame(gameId);
-      
+
       // Update game state
       dispatch(gameActions.setGameState(response.gameState));
-      
+
       return response;
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to start game';
+      let errorMessage = error instanceof Error ? error.message : 'Failed to start game';
+
+      // Provide more helpful error messages
+      if (errorMessage.includes('failed to fetch') || errorMessage.includes('fetch')) {
+        errorMessage = 'Cannot connect to server. Please make sure the development server is running with "npm run dev".';
+      }
+
       dispatch(gameActions.setError(errorMessage));
       console.error('Failed to start game:', error);
       throw error;
@@ -189,7 +217,7 @@ export function useGameApi() {
 
     try {
       dispatch(gameActions.setError(null));
-      
+
       // Optimistic update function
       const optimisticUpdate = (gameState: UnoGameState): UnoGameState => {
         // Simple optimistic update - remove card from discard pile preview
@@ -206,12 +234,12 @@ export function useGameApi() {
         selectedColor as UnoColor,
         optimisticUpdate
       );
-      
+
       // Update state with server response
       dispatch(gameActions.setGameState(response.gameState));
       dispatch(gameActions.setPlayerHand(response.playerHand));
       dispatch(gameActions.setSelectedCard(null));
-      
+
       return response;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to play card';
@@ -228,7 +256,7 @@ export function useGameApi() {
 
     try {
       dispatch(gameActions.setError(null));
-      
+
       // Optimistic update function
       const optimisticUpdate = (gameState: UnoGameState): UnoGameState => {
         return {
@@ -241,11 +269,11 @@ export function useGameApi() {
         state.gameState.id,
         optimisticUpdate
       );
-      
+
       // Update state with server response
       dispatch(gameActions.setGameState(response.gameState));
       dispatch(gameActions.setPlayerHand(response.playerHand));
-      
+
       return response;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to draw card';
@@ -262,13 +290,13 @@ export function useGameApi() {
 
     try {
       dispatch(gameActions.setError(null));
-      
+
       const response = await apiService.callUno(state.gameState.id);
-      
+
       // Update state with server response
       dispatch(gameActions.setGameState(response.gameState));
       dispatch(gameActions.setShowUnoButton(false));
-      
+
       return response;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to call UNO';
@@ -286,7 +314,7 @@ export function useGameApi() {
     try {
       const response = await gameApiService.getGameState(state.gameState.id, false);
       dispatch(gameActions.setGameState(response.gameState));
-      
+
       if (response.playerHand) {
         dispatch(gameActions.setPlayerHand(response.playerHand));
       }
@@ -301,20 +329,20 @@ export function useGameApi() {
     // State
     isLoading: state.isLoading,
     error: state.error,
-    
+
     // Game management
     loadAvailableGames,
     createGame,
     joinGame,
     leaveGame,
     startGame,
-    
+
     // Game actions
     playCard,
     drawCard,
     callUno,
     refreshGameState,
-    
+
     // Utility
     clearError: useCallback(() => dispatch(gameActions.setError(null)), [dispatch]),
   };
