@@ -50,7 +50,7 @@ export * from './core/game-state-manager.js';
 export * from './core/player-manager.js';
 export * from './core/scoring.js';
 export * from './utils/card-utils.js';
-// export * from './utils/serialization.js';
+export * from './utils/serialization.js';
 
 // Card factory functions
 export {

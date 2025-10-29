@@ -38,6 +38,9 @@ import {
 // Card utilities
 import { canPlayCard } from '../utils/card-utils.js';
 
+// Serialization utilities
+import { exportGameState, importGameState, validateImportedGameState } from '../utils/serialization.js';
+
 export class UnoGameEngine {
   /**
    * Create a new UNO game with the specified ID
@@ -540,48 +543,24 @@ export class UnoGameEngine {
    * Export game state as JSON string for persistence
    */
   static exportState(gameState: GameState): string {
-    try {
-      // Create a serializable version of the game state
-      const serializableState = {
-        ...gameState,
-        createdAt: gameState.createdAt.toISOString(),
-        updatedAt: gameState.updatedAt.toISOString()
-      };
-      
-      return JSON.stringify(serializableState, null, 2);
-    } catch (error) {
-      throw new Error(`Failed to export game state: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
+    // Use the comprehensive serialization utility
+    return exportGameState(gameState);
   }
 
   /**
    * Import game state from JSON string
    */
   static importState(serializedState: string): GameState {
-    try {
-      const parsed = JSON.parse(serializedState);
-      
-      // Validate required fields
-      if (!parsed.id || !Array.isArray(parsed.players) || !Array.isArray(parsed.drawPile) || !Array.isArray(parsed.discardPile)) {
-        throw new Error('Invalid game state format');
-      }
-      
-      // Convert date strings back to Date objects
-      const gameState: GameState = {
-        ...parsed,
-        createdAt: new Date(parsed.createdAt),
-        updatedAt: new Date(parsed.updatedAt)
-      };
-      
-      // Validate the restored state
-      if (!GameStateManager.validateGameState(gameState)) {
-        throw new Error('Imported game state is invalid');
-      }
-      
-      return gameState;
-    } catch (error) {
-      throw new Error(`Failed to import game state: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
+    // Use the comprehensive deserialization utility
+    return importGameState(serializedState);
+  }
+
+  /**
+   * Validate an imported game state without throwing errors
+   * Returns validation result with detailed error information
+   */
+  static validateImportedState(gameState: GameState): { isValid: boolean; errors: string[] } {
+    return validateImportedGameState(gameState);
   }
 
   /**
