@@ -20,11 +20,14 @@ export function useGameApi() {
   useEffect(() => {
     const initializeUser = async () => {
       try {
+        console.log('Initializing user profile...');
         dispatch(gameActions.setLoading(true));
         const userProfile = await gameApiService.getUserProfile();
+        console.log('User profile loaded:', userProfile);
         dispatch(gameActions.setCurrentUser(userProfile.user));
       } catch (error) {
         console.error('Failed to load user profile:', error);
+        console.error('Error details:', error);
         dispatch(gameActions.setError('Failed to load user profile'));
       } finally {
         dispatch(gameActions.setLoading(false));
@@ -32,6 +35,7 @@ export function useGameApi() {
     };
 
     if (!state.currentUser) {
+      console.log('No current user, initializing...');
       initializeUser();
     }
   }, [state.currentUser, dispatch]);

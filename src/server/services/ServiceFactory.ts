@@ -32,7 +32,8 @@ export class ServiceFactory {
       this.gameManager = new GameManagerService(
         this.redis, 
         this.getNotificationManager(),
-        this.getCleanupManager()
+        this.getCleanupManager(),
+        this.getGameEngineAdapter()
       );
     }
     return this.gameManager;

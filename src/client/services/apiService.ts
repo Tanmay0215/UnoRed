@@ -76,6 +76,7 @@ class ApiService {
     // Add default error interceptor for logging and Reddit-specific error handling
     this.addErrorInterceptor((error) => {
       console.error('API Error:', error.message);
+      console.error('API Error Stack:', error.stack);
       
       // Handle Reddit/Devvit specific errors
       if (error.message.includes('401') || error.message.includes('Unauthorized')) {
@@ -161,10 +162,12 @@ class ApiService {
         const timeoutId = setTimeout(() => controller.abort(), this.timeout);
 
         // Make the request
+        console.log('Making API request to:', requestConfig.url);
         let response = await fetch(requestConfig.url, {
           ...requestConfig,
           signal: controller.signal,
         });
+        console.log('API response status:', response.status);
 
         // Clear timeout
         clearTimeout(timeoutId);

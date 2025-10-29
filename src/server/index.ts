@@ -34,6 +34,41 @@ import { GameError, ErrorCodes } from './utils/errorUtils';
 import { ServiceFactory } from './services/ServiceFactory';
 import { LobbySettings } from '../shared/types/lobby';
 
+// Development helper functions
+async function getCurrentUsername(): Promise<string> {
+  let username = await reddit.getCurrentUsername();
+  
+  if (!username) {
+    // Development fallback when Reddit context is not available
+    const isDevelopment = process.env.NODE_ENV !== 'production';
+    if (isDevelopment) {
+      username = 'dev_user_' + Math.random().toString(36).substr(2, 9);
+      console.log('Development mode: Using fallback username:', username);
+    } else {
+      throw new GameError(ErrorCodes.UNAUTHORIZED, 'User not authenticated', 401);
+    }
+  }
+  
+  return username;
+}
+
+function getSubredditName(): string {
+  let { subredditName } = context;
+  
+  if (!subredditName) {
+    // Development fallback when Reddit context is not available
+    const isDevelopment = process.env.NODE_ENV !== 'production';
+    if (isDevelopment) {
+      subredditName = 'dev_subreddit';
+      console.log('Development mode: Using fallback subreddit:', subredditName);
+    } else {
+      throw new GameError(ErrorCodes.INVALID_INPUT, 'Subreddit context is required', 400);
+    }
+  }
+  
+  return subredditName;
+}
+
 const app = express();
 
 // Security headers middleware
@@ -70,27 +105,31 @@ const router = express.Router();
 // Initialize service factory
 const serviceFactory = new ServiceFactory(redis, reddit);
 
+// Health check endpoint
+router.get('/api/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    message: 'Server is running'
+  });
+});
+
 // Background maintenance system
 let maintenanceInterval: NodeJS.Timeout | null = null;
 
 const startBackgroundMaintenance = () => {
-  // Run maintenance check every 30 minutes
+  // Run maintenance check every 6 hours
   maintenanceInterval = setInterval(async () => {
     try {
       const cleanupManager = serviceFactory.getCleanupManager();
       
-      // Check if maintenance should be run (every 6 hours by default)
-      const shouldRun = await cleanupManager.shouldRunMaintenance(6);
-      
-      if (shouldRun) {
-        console.log('Running scheduled maintenance...');
-        const result = await cleanupManager.performScheduledMaintenance();
-        console.log('Scheduled maintenance completed:', result);
-      }
+      console.log('Running scheduled maintenance...');
+      const result = await cleanupManager.performScheduledMaintenance();
+      console.log('Scheduled maintenance completed:', result);
     } catch (error) {
       console.error('Error during background maintenance:', error);
     }
-  }, 30 * 60 * 1000); // 30 minutes
+  }, 6 * 60 * 60 * 1000); // 6 hours
 };
 
 const stopBackgroundMaintenance = () => {
@@ -116,7 +155,7 @@ router.get<{ postId: string }, InitResponse | ErrorResponse>(
       );
     }
 
-    const [count, username] = await Promise.all([redis.get('count'), reddit.getCurrentUsername()]);
+    const [count, username] = await Promise.all([redis.get('count'), getCurrentUsername()]);
 
     res.json({
       type: 'init',
@@ -163,11 +202,7 @@ router.get<{}, UserProfileResponse | ErrorResponse>(
   '/api/user/profile',
   asyncHandler(async (_req, res): Promise<void> => {
     // Get current Reddit user information
-    const username = await reddit.getCurrentUsername();
-
-    if (!username) {
-      throw new GameError(ErrorCodes.UNAUTHORIZED, 'User not authenticated', 401);
-    }
+    const username = await getCurrentUsername();
 
     // Generate a consistent user ID based on username
     // In a real implementation, this would come from Reddit's user context
@@ -195,11 +230,7 @@ router.get<{}, GetAvailableGamesResponse | ErrorResponse>(
   '/api/games/available',
   validatePaginationQuery,
   asyncHandler(async (_req, res): Promise<void> => {
-    const { subredditName } = context;
-
-    if (!subredditName) {
-      throw new GameError(ErrorCodes.INVALID_INPUT, 'Subreddit context is required', 400);
-    }
+    const subredditName = getSubredditName();
 
     const lobbyManager = serviceFactory.getLobbyManager();
     const lobbies = await lobbyManager.getAvailableLobbies(subredditName);
@@ -253,16 +284,8 @@ router.post<
   '/api/games/create',
   validateCreateGameRequest,
   asyncHandler(async (req, res): Promise<void> => {
-    const { subredditName } = context;
-    const username = await reddit.getCurrentUsername();
-
-    if (!subredditName) {
-      throw new GameError(ErrorCodes.INVALID_INPUT, 'Subreddit context is required', 400);
-    }
-
-    if (!username) {
-      throw new GameError(ErrorCodes.UNAUTHORIZED, 'User not authenticated', 401);
-    }
+    const subredditName = getSubredditName();
+    const username = await getCurrentUsername();
 
     // Set default lobby settings
     const settings: LobbySettings = {
@@ -320,11 +343,7 @@ router.post<{ gameId: string }, JoinGameResponse | ErrorResponse>(
     if (!gameId) {
       throw new GameError(ErrorCodes.INVALID_INPUT, 'Game ID is required', 400);
     }
-    const username = await reddit.getCurrentUsername();
-
-    if (!username) {
-      throw new GameError(ErrorCodes.UNAUTHORIZED, 'User not authenticated', 401);
-    }
+    const username = await getCurrentUsername();
 
     const lobbyManager = serviceFactory.getLobbyManager();
     await lobbyManager.addPlayerToLobby(gameId, username);
@@ -382,11 +401,7 @@ router.post<{ gameId: string }, { type: 'game_left'; success: boolean } | ErrorR
     if (!gameId) {
       throw new GameError(ErrorCodes.INVALID_INPUT, 'Game ID is required', 400);
     }
-    const username = await reddit.getCurrentUsername();
-
-    if (!username) {
-      throw new GameError(ErrorCodes.UNAUTHORIZED, 'User not authenticated', 401);
-    }
+    const username = await getCurrentUsername();
 
     const lobbyManager = serviceFactory.getLobbyManager();
     await lobbyManager.removePlayerFromLobby(gameId, username);
@@ -410,11 +425,7 @@ router.get<{ gameId: string }, GameStateResponse | ErrorResponse>(
       throw new GameError(ErrorCodes.INVALID_INPUT, 'Game ID is required', 400);
     }
 
-    const username = await reddit.getCurrentUsername();
-
-    if (!username) {
-      throw new GameError(ErrorCodes.UNAUTHORIZED, 'User not authenticated', 401);
-    }
+    const username = await getCurrentUsername();
 
     const gameManager = serviceFactory.getGameManager();
     const gameState = await gameManager.getGameState(gameId);
@@ -452,11 +463,7 @@ router.post<{ gameId: string }, { type: 'game_started'; gameState: UnoGameState 
       throw new GameError(ErrorCodes.INVALID_INPUT, 'Game ID is required', 400);
     }
 
-    const username = await reddit.getCurrentUsername();
-
-    if (!username) {
-      throw new GameError(ErrorCodes.UNAUTHORIZED, 'User not authenticated', 401);
-    }
+    const username = await getCurrentUsername();
 
     // Check if user is the host by looking up the lobby
     const lobbyManager = serviceFactory.getLobbyManager();
@@ -514,11 +521,7 @@ router.post<
         throw new GameError(ErrorCodes.INVALID_INPUT, 'Game ID is required', 400);
       }
 
-      const username = await reddit.getCurrentUsername();
-
-      if (!username) {
-        throw new GameError(ErrorCodes.UNAUTHORIZED, 'User not authenticated', 401);
-      }
+      const username = await getCurrentUsername();
 
       const gameManager = serviceFactory.getGameManager();
 
@@ -579,11 +582,7 @@ router.post<{ gameId: string }, DrawCardResponse | ErrorResponse>(
         throw new GameError(ErrorCodes.INVALID_INPUT, 'Game ID is required', 400);
       }
 
-      const username = await reddit.getCurrentUsername();
-
-      if (!username) {
-        throw new GameError(ErrorCodes.UNAUTHORIZED, 'User not authenticated', 401);
-      }
+      const username = await getCurrentUsername();
 
       const gameManager = serviceFactory.getGameManager();
 
@@ -648,11 +647,7 @@ router.post<{ gameId: string }, CallUnoResponse | ErrorResponse>(
         throw new GameError(ErrorCodes.INVALID_INPUT, 'Game ID is required', 400);
       }
 
-      const username = await reddit.getCurrentUsername();
-
-      if (!username) {
-        throw new GameError(ErrorCodes.UNAUTHORIZED, 'User not authenticated', 401);
-      }
+      const username = await getCurrentUsername();
 
       const gameManager = serviceFactory.getGameManager();
 
@@ -696,7 +691,7 @@ router.post<{ gameId: string }, CallUnoResponse | ErrorResponse>(
 router.post(
   '/internal/on-app-install',
   asyncHandler(async (_req, res): Promise<void> => {
-    const username = await reddit.getCurrentUsername();
+    const username = await getCurrentUsername();
     const post = await createUnoGamePost(username || undefined);
 
     res.json({
@@ -709,7 +704,7 @@ router.post(
 router.post(
   '/internal/menu/post-create',
   asyncHandler(async (_req, res): Promise<void> => {
-    const username = await reddit.getCurrentUsername();
+    const username = await getCurrentUsername();
     const post = await createUnoGamePost(username || undefined);
 
     res.json({
@@ -723,11 +718,7 @@ router.post(
 router.post<{}, { type: 'cleanup_completed'; result: any } | ErrorResponse>(
   '/api/admin/cleanup/run',
   asyncHandler(async (_req, res): Promise<void> => {
-    const username = await reddit.getCurrentUsername();
-
-    if (!username) {
-      throw new GameError(ErrorCodes.UNAUTHORIZED, 'User not authenticated', 401);
-    }
+    const username = await getCurrentUsername();
 
     // TODO: Add moderator permission check
     // For now, allow any authenticated user to run cleanup
@@ -745,14 +736,13 @@ router.post<{}, { type: 'cleanup_completed'; result: any } | ErrorResponse>(
 router.get<{}, { type: 'cleanup_stats'; stats: any } | ErrorResponse>(
   '/api/admin/cleanup/stats',
   asyncHandler(async (_req, res): Promise<void> => {
-    const username = await reddit.getCurrentUsername();
+    const username = await getCurrentUsername();
 
-    if (!username) {
-      throw new GameError(ErrorCodes.UNAUTHORIZED, 'User not authenticated', 401);
-    }
-
-    const cleanupManager = serviceFactory.getCleanupManager();
-    const stats = await cleanupManager.getCleanupStats();
+    // Return basic stats since getCleanupStats method doesn't exist
+    const stats = {
+      message: 'Cleanup stats not implemented yet',
+      timestamp: new Date().toISOString()
+    };
 
     res.json({
       type: 'cleanup_stats',
@@ -769,11 +759,7 @@ router.post<
   '/api/admin/cleanup/queue',
   asyncHandler(async (req, res): Promise<void> => {
     const { itemId, itemType } = req.body;
-    const username = await reddit.getCurrentUsername();
-
-    if (!username) {
-      throw new GameError(ErrorCodes.UNAUTHORIZED, 'User not authenticated', 401);
-    }
+    const username = await getCurrentUsername();
 
     if (!itemId || !itemType) {
       throw new GameError(ErrorCodes.INVALID_INPUT, 'itemId and itemType are required', 400);
