@@ -43,7 +43,7 @@ class ApiService {
       const isNetworkError = error.message.includes('fetch') || error.message.includes('network');
       const isServerError = error.message.includes('HTTP 5');
       const shouldRetry = (isNetworkError || isServerError) && attempt < this.retryConfig.maxRetries;
-      
+
       console.log(`Retry condition check - attempt ${attempt}, error: ${error.message}, shouldRetry: ${shouldRetry}`);
       return shouldRetry;
     },
@@ -77,7 +77,7 @@ class ApiService {
     this.addErrorInterceptor((error) => {
       console.error('API Error:', error.message);
       console.error('API Error Stack:', error.stack);
-      
+
       // Handle Reddit/Devvit specific errors
       if (error.message.includes('401') || error.message.includes('Unauthorized')) {
         console.warn('User authentication expired or invalid');
@@ -88,7 +88,7 @@ class ApiService {
       } else if (error.message.includes('503') || error.message.includes('Service Unavailable')) {
         console.warn('Reddit services temporarily unavailable');
       }
-      
+
       return error;
     });
   }
@@ -140,7 +140,7 @@ class ApiService {
 
     while (attempt <= this.retryConfig.maxRetries) {
       attempt++;
-      
+
       try {
         // Prepare request config
         let requestConfig: RequestInit & { url: string } = {
@@ -184,15 +184,15 @@ class ApiService {
             message: `HTTP ${response.status}: ${response.statusText}`,
             code: `HTTP_${response.status}`,
           }));
-          
+
           const error = new Error(errorData.message);
-          
+
           // Apply error interceptors
           let processedError = error;
           for (const interceptor of this.errorInterceptors) {
             processedError = await interceptor(processedError);
           }
-          
+
           throw processedError;
         }
 
@@ -201,13 +201,13 @@ class ApiService {
 
       } catch (error) {
         const apiError = error instanceof Error ? error : new Error('An unexpected error occurred');
-        
+
         // Apply error interceptors
         let processedError = apiError;
         for (const interceptor of this.errorInterceptors) {
           processedError = await interceptor(processedError);
         }
-        
+
         lastError = processedError;
 
         // Check if we should retry
@@ -277,7 +277,7 @@ class ApiService {
   ): Promise<PlayCardResponse> {
     return this.fetchApi<PlayCardResponse>(`/games/${gameId}/play-card`, {
       method: 'POST',
-      body: JSON.stringify({ card, selectedColor }),
+      body: JSON.stringify({ cardId: card.id, chosenColor: selectedColor }),
     });
   }
 

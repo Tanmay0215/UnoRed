@@ -17,7 +17,8 @@ export type {
 export type { 
   GameEvent, 
   GameError, 
-  GameActionResult 
+  GameActionResult,
+  EnhancedGameActionResult 
 } from './types/events.js';
 
 // Enums (re-export for runtime access)
@@ -38,7 +39,9 @@ export {
 
 export {
   GameEventType,
-  GameErrorType
+  GameErrorType,
+  GameErrorFactory,
+  GameResultHelper
 } from './types/events.js';
 
 // Core functionality
@@ -51,6 +54,7 @@ export * from './core/player-manager.js';
 export * from './core/scoring.js';
 export * from './utils/card-utils.js';
 export * from './utils/serialization.js';
+export * from './utils/validation.js';
 
 // Card factory functions
 export {

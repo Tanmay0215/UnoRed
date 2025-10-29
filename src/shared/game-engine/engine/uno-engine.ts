@@ -41,22 +41,60 @@ import { canPlayCard } from '../utils/card-utils.js';
 // Serialization utilities
 import { exportGameState, importGameState, validateImportedGameState } from '../utils/serialization.js';
 
+// Validation utilities
+import { GameValidation } from '../utils/validation.js';
+
 export class UnoGameEngine {
   /**
    * Create a new UNO game with the specified ID
    */
   static createGame(gameId: string): GameState {
-    if (!gameId || gameId.trim() === '') {
-      throw new Error('Game ID is required and cannot be empty');
+    // Validate input parameters
+    const gameIdValidation = GameValidation.validateGameId(gameId);
+    if (!gameIdValidation.isValid && gameIdValidation.error) {
+      throw new Error(gameIdValidation.error.message);
     }
 
-    return GameStateManager.createInitialState(gameId);
+    try {
+      return GameStateManager.createInitialState(gameId);
+    } catch (error) {
+      throw new Error(`Failed to create game: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
   }
 
   /**
    * Add a player to the game
    */
   static addPlayer(gameState: GameState, playerOptions: CreatePlayerOptions): GameActionResult {
+    // Validate input parameters
+    const gameStateValidation = GameValidation.validateGameState(gameState);
+    if (!gameStateValidation.isValid && gameStateValidation.error) {
+      return {
+        success: false,
+        error: gameStateValidation.error,
+        gameState
+      };
+    }
+
+    const playerValidation = GameValidation.validatePlayer(playerOptions);
+    if (!playerValidation.isValid && playerValidation.error) {
+      return {
+        success: false,
+        error: playerValidation.error,
+        gameState
+      };
+    }
+
+    // Validate game state integrity
+    const integrityValidation = GameValidation.validateGameStateIntegrity(gameState);
+    if (!integrityValidation.isValid && integrityValidation.error) {
+      return {
+        success: false,
+        error: integrityValidation.error,
+        gameState
+      };
+    }
+
     try {
       const newGameState = PlayerManager.addPlayer(gameState, playerOptions);
       
@@ -80,7 +118,10 @@ export class UnoGameEngine {
       const gameError: GameError = {
         type: GameErrorType.INVALID_PLAYER,
         message: error instanceof Error ? error.message : 'Failed to add player',
-        context: { playerOptions }
+        context: { playerOptions },
+        timestamp: new Date(),
+        gameId: gameState.id,
+        operation: 'addPlayer'
       };
 
       return {
@@ -95,6 +136,26 @@ export class UnoGameEngine {
    * Start the game by dealing cards and setting up initial state
    */
   static startGame(gameState: GameState): GameActionResult {
+    // Validate input parameters
+    const gameStateValidation = GameValidation.validateGameState(gameState);
+    if (!gameStateValidation.isValid && gameStateValidation.error) {
+      return {
+        success: false,
+        error: gameStateValidation.error,
+        gameState
+      };
+    }
+
+    // Validate game state integrity
+    const integrityValidation = GameValidation.validateGameStateIntegrity(gameState);
+    if (!integrityValidation.isValid && integrityValidation.error) {
+      return {
+        success: false,
+        error: integrityValidation.error,
+        gameState
+      };
+    }
+
     try {
       // Validate minimum players
       if (!PlayerManager.validateMinimumPlayers(gameState)) {
@@ -200,6 +261,55 @@ export class UnoGameEngine {
     card: UnoCard, 
     chosenColor?: CardColor
   ): GameActionResult {
+    // Validate input parameters
+    const gameStateValidation = GameValidation.validateGameState(gameState);
+    if (!gameStateValidation.isValid && gameStateValidation.error) {
+      return {
+        success: false,
+        error: gameStateValidation.error,
+        gameState
+      };
+    }
+
+    const playerIdValidation = GameValidation.validatePlayerId(playerId);
+    if (!playerIdValidation.isValid && playerIdValidation.error) {
+      return {
+        success: false,
+        error: playerIdValidation.error,
+        gameState
+      };
+    }
+
+    const cardValidation = GameValidation.validateCard(card);
+    if (!cardValidation.isValid && cardValidation.error) {
+      return {
+        success: false,
+        error: cardValidation.error,
+        gameState
+      };
+    }
+
+    // Validate chosen color if provided
+    if (chosenColor !== undefined) {
+      const colorValidation = GameValidation.validateChosenColor(chosenColor);
+      if (!colorValidation.isValid && colorValidation.error) {
+        return {
+          success: false,
+          error: colorValidation.error,
+          gameState
+        };
+      }
+    }
+
+    // Validate game state integrity
+    const integrityValidation = GameValidation.validateGameStateIntegrity(gameState);
+    if (!integrityValidation.isValid && integrityValidation.error) {
+      return {
+        success: false,
+        error: integrityValidation.error,
+        gameState
+      };
+    }
     // Validate the card play
     const validationError = validateCardPlay(gameState, playerId, card, chosenColor);
     if (validationError) {
@@ -316,6 +426,34 @@ export class UnoGameEngine {
    * Draw a card from the draw pile
    */
   static drawCard(gameState: GameState, playerId: string): GameActionResult {
+    // Validate input parameters
+    const gameStateValidation = GameValidation.validateGameState(gameState);
+    if (!gameStateValidation.isValid && gameStateValidation.error) {
+      return {
+        success: false,
+        error: gameStateValidation.error,
+        gameState
+      };
+    }
+
+    const playerIdValidation = GameValidation.validatePlayerId(playerId);
+    if (!playerIdValidation.isValid && playerIdValidation.error) {
+      return {
+        success: false,
+        error: playerIdValidation.error,
+        gameState
+      };
+    }
+
+    // Validate game state integrity
+    const integrityValidation = GameValidation.validateGameStateIntegrity(gameState);
+    if (!integrityValidation.isValid && integrityValidation.error) {
+      return {
+        success: false,
+        error: integrityValidation.error,
+        gameState
+      };
+    }
     // Validate the draw
     const validationError = validateCardDraw(gameState, playerId);
     if (validationError) {
@@ -439,6 +577,18 @@ export class UnoGameEngine {
    * Get the current player whose turn it is
    */
   static getCurrentPlayer(gameState: GameState): Player {
+    // Validate input parameters
+    const gameStateValidation = GameValidation.validateGameState(gameState);
+    if (!gameStateValidation.isValid && gameStateValidation.error) {
+      throw new Error(gameStateValidation.error.message);
+    }
+
+    // Validate game state integrity
+    const integrityValidation = GameValidation.validateGameStateIntegrity(gameState);
+    if (!integrityValidation.isValid && integrityValidation.error) {
+      throw new Error(integrityValidation.error.message);
+    }
+
     try {
       return TurnManager.getCurrentPlayer(gameState);
     } catch (error) {
@@ -450,6 +600,23 @@ export class UnoGameEngine {
    * Get all valid moves for a specific player
    */
   static getValidMoves(gameState: GameState, playerId: string): UnoCard[] {
+    // Validate input parameters
+    const gameStateValidation = GameValidation.validateGameState(gameState);
+    if (!gameStateValidation.isValid) {
+      return [];
+    }
+
+    const playerIdValidation = GameValidation.validatePlayerId(playerId);
+    if (!playerIdValidation.isValid) {
+      return [];
+    }
+
+    // Validate game state integrity
+    const integrityValidation = GameValidation.validateGameStateIntegrity(gameState);
+    if (!integrityValidation.isValid) {
+      return [];
+    }
+
     try {
       return getRulesValidMoves(gameState, playerId);
     } catch (error) {
@@ -462,6 +629,23 @@ export class UnoGameEngine {
    * Check if a specific card can be played on the current discard pile
    */
   static canPlayCard(gameState: GameState, card: UnoCard): boolean {
+    // Validate input parameters
+    const gameStateValidation = GameValidation.validateGameState(gameState);
+    if (!gameStateValidation.isValid) {
+      return false;
+    }
+
+    const cardValidation = GameValidation.validateCard(card);
+    if (!cardValidation.isValid) {
+      return false;
+    }
+
+    // Validate game state integrity
+    const integrityValidation = GameValidation.validateGameStateIntegrity(gameState);
+    if (!integrityValidation.isValid) {
+      return false;
+    }
+
     if (gameState.discardPile.length === 0) {
       return false;
     }
@@ -480,6 +664,18 @@ export class UnoGameEngine {
    * Get comprehensive game status information
    */
   static getGameStatus(gameState: GameState): GameStatusInfo {
+    // Validate input parameters
+    const gameStateValidation = GameValidation.validateGameState(gameState);
+    if (!gameStateValidation.isValid && gameStateValidation.error) {
+      throw new Error(gameStateValidation.error.message);
+    }
+
+    // Validate game state integrity
+    const integrityValidation = GameValidation.validateGameStateIntegrity(gameState);
+    if (!integrityValidation.isValid && integrityValidation.error) {
+      throw new Error(integrityValidation.error.message);
+    }
+
     return GameStateManager.getGameStatusInfo(gameState);
   }
 
@@ -487,6 +683,34 @@ export class UnoGameEngine {
    * Call UNO for a player
    */
   static callUno(gameState: GameState, playerId: string): GameActionResult {
+    // Validate input parameters
+    const gameStateValidation = GameValidation.validateGameState(gameState);
+    if (!gameStateValidation.isValid && gameStateValidation.error) {
+      return {
+        success: false,
+        error: gameStateValidation.error,
+        gameState
+      };
+    }
+
+    const playerIdValidation = GameValidation.validatePlayerId(playerId);
+    if (!playerIdValidation.isValid && playerIdValidation.error) {
+      return {
+        success: false,
+        error: playerIdValidation.error,
+        gameState
+      };
+    }
+
+    // Validate game state integrity
+    const integrityValidation = GameValidation.validateGameStateIntegrity(gameState);
+    if (!integrityValidation.isValid && integrityValidation.error) {
+      return {
+        success: false,
+        error: integrityValidation.error,
+        gameState
+      };
+    }
     const result = processUnoCall(gameState, playerId);
     
     if (result.success) {
@@ -511,6 +735,43 @@ export class UnoGameEngine {
    * Challenge another player for not calling UNO
    */
   static challengeUno(gameState: GameState, challengerId: string, targetId: string): GameActionResult {
+    // Validate input parameters
+    const gameStateValidation = GameValidation.validateGameState(gameState);
+    if (!gameStateValidation.isValid && gameStateValidation.error) {
+      return {
+        success: false,
+        error: gameStateValidation.error,
+        gameState
+      };
+    }
+
+    const challengerIdValidation = GameValidation.validatePlayerId(challengerId);
+    if (!challengerIdValidation.isValid && challengerIdValidation.error) {
+      return {
+        success: false,
+        error: challengerIdValidation.error,
+        gameState
+      };
+    }
+
+    const targetIdValidation = GameValidation.validatePlayerId(targetId);
+    if (!targetIdValidation.isValid && targetIdValidation.error) {
+      return {
+        success: false,
+        error: targetIdValidation.error,
+        gameState
+      };
+    }
+
+    // Validate game state integrity
+    const integrityValidation = GameValidation.validateGameStateIntegrity(gameState);
+    if (!integrityValidation.isValid && integrityValidation.error) {
+      return {
+        success: false,
+        error: integrityValidation.error,
+        gameState
+      };
+    }
     const result = processUnoChallenge(gameState, challengerId, targetId);
     
     if (result.success) {
@@ -543,16 +804,56 @@ export class UnoGameEngine {
    * Export game state as JSON string for persistence
    */
   static exportState(gameState: GameState): string {
-    // Use the comprehensive serialization utility
-    return exportGameState(gameState);
+    // Validate input parameters
+    const gameStateValidation = GameValidation.validateGameState(gameState);
+    if (!gameStateValidation.isValid && gameStateValidation.error) {
+      throw new Error(`Cannot export invalid game state: ${gameStateValidation.error.message}`);
+    }
+
+    // Validate game state integrity
+    const integrityValidation = GameValidation.validateGameStateIntegrity(gameState);
+    if (!integrityValidation.isValid && integrityValidation.error) {
+      throw new Error(`Cannot export corrupted game state: ${integrityValidation.error.message}`);
+    }
+
+    try {
+      // Use the comprehensive serialization utility
+      return exportGameState(gameState);
+    } catch (error) {
+      throw new Error(`Failed to export game state: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
   }
 
   /**
    * Import game state from JSON string
    */
   static importState(serializedState: string): GameState {
-    // Use the comprehensive deserialization utility
-    return importGameState(serializedState);
+    // Validate input parameters
+    const serializedStateValidation = GameValidation.validateSerializedState(serializedState);
+    if (!serializedStateValidation.isValid && serializedStateValidation.error) {
+      throw new Error(`Cannot import invalid serialized state: ${serializedStateValidation.error.message}`);
+    }
+
+    try {
+      // Use the comprehensive deserialization utility
+      const gameState = importGameState(serializedState);
+      
+      // Validate the imported game state
+      const gameStateValidation = GameValidation.validateGameState(gameState);
+      if (!gameStateValidation.isValid && gameStateValidation.error) {
+        throw new Error(`Imported game state is invalid: ${gameStateValidation.error.message}`);
+      }
+
+      // Validate game state integrity
+      const integrityValidation = GameValidation.validateGameStateIntegrity(gameState);
+      if (!integrityValidation.isValid && integrityValidation.error) {
+        throw new Error(`Imported game state is corrupted: ${integrityValidation.error.message}`);
+      }
+
+      return gameState;
+    } catch (error) {
+      throw new Error(`Failed to import game state: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
   }
 
   /**
@@ -584,10 +885,28 @@ export class UnoGameEngine {
    * Calculate points for a specific player's current hand
    */
   static calculatePlayerHandPoints(gameState: GameState, playerId: string): number {
+    // Validate input parameters
+    const gameStateValidation = GameValidation.validateGameState(gameState);
+    if (!gameStateValidation.isValid && gameStateValidation.error) {
+      throw new Error(`Cannot calculate points for invalid game state: ${gameStateValidation.error.message}`);
+    }
+
+    const playerIdValidation = GameValidation.validatePlayerId(playerId);
+    if (!playerIdValidation.isValid && playerIdValidation.error) {
+      throw new Error(`Invalid player ID: ${playerIdValidation.error.message}`);
+    }
+
+    // Validate game state integrity
+    const integrityValidation = GameValidation.validateGameStateIntegrity(gameState);
+    if (!integrityValidation.isValid && integrityValidation.error) {
+      throw new Error(`Cannot calculate points for corrupted game state: ${integrityValidation.error.message}`);
+    }
+
     const player = gameState.players.find(p => p.id === playerId);
     if (!player) {
       throw new Error(`Player ${playerId} not found`);
     }
+    
     return calculateHandPoints(player.hand);
   }
 
