@@ -34,15 +34,15 @@ export class GameManagerService implements GameManager {
     };
 
     const serializedGame = serializeGameSession(gameSession);
-    await this.redis.hmset(RedisKeys.game(gameId), serializedGame);
-    // Use hmset to add game to active games hash instead of sadd to set
-    await this.redis.hmset(RedisKeys.activeGames(), { [gameId]: '1' });
+    await this.redis.hSet(RedisKeys.game(gameId), serializedGame);
+    // Use hSet to add game to active games hash instead of sadd to set
+    await this.redis.hSet(RedisKeys.activeGames(), { [gameId]: '1' });
 
     return gameSession;
   }
 
   async joinGame(gameId: string, username: string): Promise<UnoGameState> {
-    const gameData = await this.redis.hgetall(RedisKeys.game(gameId));
+    const gameData = await this.redis.hGetAll(RedisKeys.game(gameId));
     if (!gameData || !gameData.id) {
       throw new GameError(ErrorCodes.GAME_NOT_FOUND, 'Game not found');
     }
@@ -71,7 +71,7 @@ export class GameManagerService implements GameManager {
       gameSession.events.push(joinEvent);
 
       const serializedGame = serializeGameSession(gameSession);
-      await this.redis.hmset(RedisKeys.game(gameId), serializedGame);
+      await this.redis.hSet(RedisKeys.game(gameId), serializedGame);
 
       // Notify about player joining
       if (this.notificationManager) {
@@ -89,7 +89,7 @@ export class GameManagerService implements GameManager {
   }
 
   async processAction(gameId: string, username: string, action: GameAction): Promise<UnoGameState> {
-    const gameData = await this.redis.hgetall(RedisKeys.game(gameId));
+    const gameData = await this.redis.hGetAll(RedisKeys.game(gameId));
     if (!gameData || !gameData.id) {
       throw new GameError(ErrorCodes.GAME_NOT_FOUND, 'Game not found');
     }
@@ -179,7 +179,7 @@ export class GameManagerService implements GameManager {
 
     gameSession.updatedAt = new Date();
     const serializedGame = serializeGameSession(gameSession);
-    await this.redis.hmset(RedisKeys.game(gameId), serializedGame);
+    await this.redis.hSet(RedisKeys.game(gameId), serializedGame);
 
     const updatedGameState = transformGameSessionToState(gameSession);
 
@@ -286,7 +286,7 @@ export class GameManagerService implements GameManager {
 
   async getGameState(gameId: string): Promise<UnoGameState> {
     // First try to get game data
-    const gameData = await this.redis.hgetall(RedisKeys.game(gameId));
+    const gameData = await this.redis.hGetAll(RedisKeys.game(gameId));
 
     if (gameData && gameData.id) {
       const gameSession = deserializeGameSession(gameData);
@@ -294,7 +294,7 @@ export class GameManagerService implements GameManager {
     }
 
     // If no game data found, check if it's still a lobby
-    const lobbyData = await this.redis.hgetall(RedisKeys.lobby(gameId));
+    const lobbyData = await this.redis.hGetAll(RedisKeys.lobby(gameId));
     if (lobbyData && lobbyData.id) {
       // Convert lobby to basic game state
       const lobby = deserializeLobby(lobbyData);
@@ -322,7 +322,7 @@ export class GameManagerService implements GameManager {
   }
 
   async endGame(gameId: string, reason: EndGameReason, winner?: string): Promise<GameResult> {
-    const gameData = await this.redis.hgetall(RedisKeys.game(gameId));
+    const gameData = await this.redis.hGetAll(RedisKeys.game(gameId));
     if (!gameData || !gameData.id) {
       throw new GameError(ErrorCodes.GAME_NOT_FOUND, 'Game not found');
     }
@@ -348,9 +348,9 @@ export class GameManagerService implements GameManager {
     gameSession.events.push(endEvent);
 
     const serializedGame = serializeGameSession(gameSession);
-    await this.redis.hmset(RedisKeys.game(gameId), serializedGame);
-    // Use hdel to remove game from active games hash instead of srem from set
-    await this.redis.hdel(RedisKeys.activeGames(), gameId);
+    await this.redis.hSet(RedisKeys.game(gameId), serializedGame);
+    // Use hDel to remove game from active games hash instead of srem from set
+    await this.redis.hDel(RedisKeys.activeGames(), gameId);
 
     const result: GameResult = {
       gameId,
@@ -468,9 +468,9 @@ export class GameManagerService implements GameManager {
     }
 
     const serializedGame = serializeGameSession(gameSession);
-    await this.redis.hmset(RedisKeys.game(lobbyId), serializedGame);
-    // Use hmset to add game to active games hash instead of sadd to set
-    await this.redis.hmset(RedisKeys.activeGames(), { [lobbyId]: '1' });
+    await this.redis.hSet(RedisKeys.game(lobbyId), serializedGame);
+    // Use hSet to add game to active games hash instead of sadd to set
+    await this.redis.hSet(RedisKeys.activeGames(), { [lobbyId]: '1' });
 
     // Notify about game start
     if (this.notificationManager) {
@@ -498,7 +498,7 @@ export class GameManagerService implements GameManager {
   // Additional method for handling player disconnections
   async handlePlayerDisconnection(gameId: string, username: string): Promise<void> {
     try {
-      const gameData = await this.redis.hgetall(RedisKeys.game(gameId));
+      const gameData = await this.redis.hGetAll(RedisKeys.game(gameId));
       if (!gameData || !gameData.id) {
         return; // Game doesn't exist
       }
@@ -537,7 +537,7 @@ export class GameManagerService implements GameManager {
           gameSession.events.push(disconnectEvent);
 
           const serializedGame = serializeGameSession(gameSession);
-          await this.redis.hmset(RedisKeys.game(gameId), serializedGame);
+          await this.redis.hSet(RedisKeys.game(gameId), serializedGame);
 
           // Clean up player's hand and session
           await this.redis.del(RedisKeys.playerHand(gameId, username));

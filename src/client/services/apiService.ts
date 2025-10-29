@@ -39,19 +39,20 @@ class ApiService {
     maxRetries: 1, // Reduced to 1 retry to prevent infinite loops
     retryDelay: 2000, // 2 second base delay
     retryCondition: (error: Error, attempt: number) => {
-      // Only retry on specific server errors, not on fetch failures
+      // Only retry on specific server errors, not on fetch failures or timeouts
       const isServerError = error.message.includes('HTTP 5');
-      const isTimeoutError = error.message.includes('timeout') || error.message.includes('aborted');
 
-      // Never retry on "failed to fetch" - this usually means server is not running
+      // Don't retry on timeouts, aborts, or fetch failures
+      const isTimeoutError = error.message.includes('timeout') || error.message.includes('aborted');
       const isFailedToFetch = error.message.toLowerCase().includes('failed to fetch');
-      if (isFailedToFetch) {
-        console.log(`Not retrying "failed to fetch" - server likely not running`);
+
+      if (isFailedToFetch || isTimeoutError) {
+        console.log(`Not retrying "${error.message}" - likely server issue or timeout`);
         return false;
       }
 
-      // Only retry on server errors and timeouts, not network errors
-      const shouldRetry = (isServerError || isTimeoutError) && attempt < this.retryConfig.maxRetries;
+      // Only retry on server errors
+      const shouldRetry = isServerError && attempt < this.retryConfig.maxRetries;
 
       console.log(`Retry condition check - attempt ${attempt}, error: ${error.message}, shouldRetry: ${shouldRetry}`);
       return shouldRetry;

@@ -26,9 +26,9 @@ export class LobbyManagerService implements LobbyManager {
     };
 
     const serializedLobby = serializeLobby(lobby);
-    await this.redis.hmset(RedisKeys.lobby(lobbyId), serializedLobby);
-    // Use hmset to add lobby ID to subreddit lobbies hash instead of sadd to set
-    await this.redis.hmset(RedisKeys.subredditLobbies(subredditName), { [lobbyId]: '1' });
+    await this.redis.hSet(RedisKeys.lobby(lobbyId), serializedLobby);
+    // Use hSet to add lobby ID to subreddit lobbies hash instead of sadd to set
+    await this.redis.hSet(RedisKeys.subredditLobbies(subredditName), { [lobbyId]: '1' });
 
     // Set expiration
     await this.redis.expire(RedisKeys.lobby(lobbyId), 30 * 60);
@@ -37,14 +37,14 @@ export class LobbyManagerService implements LobbyManager {
   }
 
   async getAvailableLobbies(subredditName: string): Promise<Lobby[]> {
-    // Use hgetall to get all lobby IDs from a hash instead of smembers from a set
-    const lobbyIdsHash = await this.redis.hgetall(RedisKeys.subredditLobbies(subredditName));
+    // Use hGetAll to get all lobby IDs from a hash instead of smembers from a set
+    const lobbyIdsHash = await this.redis.hGetAll(RedisKeys.subredditLobbies(subredditName));
     const lobbyIds = Object.keys(lobbyIdsHash); // Get all field names as lobby IDs
     const lobbies: Lobby[] = [];
 
     for (const lobbyId of lobbyIds) {
       try {
-        const lobbyData = await this.redis.hgetall(RedisKeys.lobby(lobbyId));
+        const lobbyData = await this.redis.hGetAll(RedisKeys.lobby(lobbyId));
         if (lobbyData && lobbyData.id) {
           const lobby = deserializeLobby(lobbyData);
 
@@ -52,13 +52,13 @@ export class LobbyManagerService implements LobbyManager {
           if (lobby.status === 'open' && new Date() < lobby.expiresAt) {
             lobbies.push(lobby);
           } else {
-            // Clean up expired/started lobbies using hdel instead of srem
-            await this.redis.hdel(RedisKeys.subredditLobbies(subredditName), lobbyId);
+            // Clean up expired/started lobbies using hDel instead of srem
+            await this.redis.hDel(RedisKeys.subredditLobbies(subredditName), lobbyId);
           }
         }
       } catch (error) {
-        // Skip invalid lobby data and clean up using hdel
-        await this.redis.hdel(RedisKeys.subredditLobbies(subredditName), lobbyId);
+        // Skip invalid lobby data and clean up using hDel
+        await this.redis.hDel(RedisKeys.subredditLobbies(subredditName), lobbyId);
       }
     }
 
@@ -66,7 +66,7 @@ export class LobbyManagerService implements LobbyManager {
   }
 
   async addPlayerToLobby(lobbyId: string, username: string): Promise<void> {
-    const lobbyData = await this.redis.hgetall(RedisKeys.lobby(lobbyId));
+    const lobbyData = await this.redis.hGetAll(RedisKeys.lobby(lobbyId));
     if (!lobbyData || !lobbyData.id) {
       throw new GameError(ErrorCodes.LOBBY_NOT_FOUND, 'Lobby not found');
     }
@@ -94,12 +94,12 @@ export class LobbyManagerService implements LobbyManager {
       }
 
       const serializedLobby = serializeLobby(lobby);
-      await this.redis.hmset(RedisKeys.lobby(lobbyId), serializedLobby);
+      await this.redis.hSet(RedisKeys.lobby(lobbyId), serializedLobby);
     }
   }
 
   async removePlayerFromLobby(lobbyId: string, username: string): Promise<void> {
-    const lobbyData = await this.redis.hgetall(RedisKeys.lobby(lobbyId));
+    const lobbyData = await this.redis.hGetAll(RedisKeys.lobby(lobbyId));
     if (!lobbyData || !lobbyData.id) {
       throw new GameError(ErrorCodes.LOBBY_NOT_FOUND, 'Lobby not found');
     }
@@ -125,11 +125,11 @@ export class LobbyManagerService implements LobbyManager {
     }
 
     const serializedLobby = serializeLobby(lobby);
-    await this.redis.hmset(RedisKeys.lobby(lobbyId), serializedLobby);
+    await this.redis.hSet(RedisKeys.lobby(lobbyId), serializedLobby);
   }
 
   async startGameFromLobby(lobbyId: string): Promise<string> {
-    const lobbyData = await this.redis.hgetall(RedisKeys.lobby(lobbyId));
+    const lobbyData = await this.redis.hGetAll(RedisKeys.lobby(lobbyId));
     if (!lobbyData || !lobbyData.id) {
       throw new GameError(ErrorCodes.LOBBY_NOT_FOUND, 'Lobby not found');
     }
@@ -143,10 +143,10 @@ export class LobbyManagerService implements LobbyManager {
     // Mark lobby as started
     lobby.status = 'started';
     const serializedLobby = serializeLobby(lobby);
-    await this.redis.hmset(RedisKeys.lobby(lobbyId), serializedLobby);
+    await this.redis.hSet(RedisKeys.lobby(lobbyId), serializedLobby);
 
-    // Remove from available lobbies using hdel instead of srem
-    await this.redis.hdel(RedisKeys.subredditLobbies(lobby.subredditName), lobbyId);
+    // Remove from available lobbies using hDel instead of srem
+    await this.redis.hDel(RedisKeys.subredditLobbies(lobby.subredditName), lobbyId);
 
     // Create actual game session using the same ID as the lobby for simplicity
     // This allows us to transition from lobby to game seamlessly
@@ -154,7 +154,7 @@ export class LobbyManagerService implements LobbyManager {
   }
 
   async getLobby(lobbyId: string): Promise<Lobby | null> {
-    const lobbyData = await this.redis.hgetall(RedisKeys.lobby(lobbyId));
+    const lobbyData = await this.redis.hGetAll(RedisKeys.lobby(lobbyId));
     if (!lobbyData || !lobbyData.id) {
       return null;
     }
@@ -163,10 +163,10 @@ export class LobbyManagerService implements LobbyManager {
   }
 
   async deleteLobby(lobbyId: string): Promise<void> {
-    const lobbyData = await this.redis.hgetall(RedisKeys.lobby(lobbyId));
+    const lobbyData = await this.redis.hGetAll(RedisKeys.lobby(lobbyId));
     if (lobbyData && lobbyData.subredditName) {
-      // Use hdel instead of srem to remove from subreddit lobbies hash
-      await this.redis.hdel(RedisKeys.subredditLobbies(lobbyData.subredditName), lobbyId);
+      // Use hDel instead of srem to remove from subreddit lobbies hash
+      await this.redis.hDel(RedisKeys.subredditLobbies(lobbyData.subredditName), lobbyId);
     }
 
     await this.redis.del(RedisKeys.lobby(lobbyId));

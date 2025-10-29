@@ -9,7 +9,7 @@ export class StatisticsManagerService implements StatisticsManager {
 
   async updatePlayerStats(username: string, gameResult: PlayerGameResult): Promise<void> {
     const statsKey = RedisKeys.playerStats(username);
-    const existingData = await this.redis.hgetall(statsKey);
+    const existingData = await this.redis.hGetAll(statsKey);
 
     let stats: PlayerStats;
 
@@ -53,14 +53,14 @@ export class StatisticsManagerService implements StatisticsManager {
 
     // Save updated stats
     const serializedStats = serializePlayerStats(stats);
-    await this.redis.hmset(statsKey, serializedStats);
+    await this.redis.hSet(statsKey, serializedStats);
 
     // Update leaderboard
     await this.updateLeaderboard(username, stats);
   }
 
   async getPlayerStats(username: string): Promise<PlayerStats> {
-    const statsData = await this.redis.hgetall(RedisKeys.playerStats(username));
+    const statsData = await this.redis.hGetAll(RedisKeys.playerStats(username));
 
     if (!statsData || !statsData.username) {
       // Return default stats for new player
@@ -114,7 +114,7 @@ export class StatisticsManagerService implements StatisticsManager {
       if (!stats.achievements.includes(achievement.id)) {
         stats.achievements.push(achievement.id);
         const serializedStats = serializePlayerStats(stats);
-        await this.redis.hmset(RedisKeys.playerStats(username), serializedStats);
+        await this.redis.hSet(RedisKeys.playerStats(username), serializedStats);
       }
     }
   }

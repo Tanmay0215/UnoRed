@@ -17,7 +17,7 @@ The game includes proper turn management, direction changes, color selection for
 - **🃏 Full Card System**: All 108 UNO cards including number cards, action cards (Skip, Reverse, Draw Two), and wild cards
 - **📱 Mobile-First Design**: Touch-optimized interface with swipe gestures, double-tap to play, and responsive layouts
 - **🎨 Reddit Integration**: Native theming, user authentication, and Reddit-style UI components
-- **⚡ Real-Time Updates**: Live game state synchronization with polling-based updates (5-second intervals)
+- **⚡ Real-Time Updates**: Live game state synchronization with polling-based updates (10-second intervals)
 - **🎯 Smart Gameplay**: Automatic playable card detection, turn management, and UNO call system
 - **🏆 Post-Game Experience**: Winner celebration screens with statistics and replay options
 - **🔧 Complete Backend**: Express server with Redis persistence and comprehensive UNO game engine
@@ -32,6 +32,7 @@ The game includes proper turn management, direction changes, color selection for
 - **Reddit Integration**: Native authentication, theming, and user profiles through Reddit's platform
 - **Rich Animations**: Card play animations, turn transitions, and celebratory effects
 - **Comprehensive Game Logic**: Proper UNO rules including direction changes, color matching, and penalty enforcement
+- **Three Main Screens**: Lobby (game discovery), Game (active gameplay), and Post-Game (results and replay options)
 
 ## What Makes This Game Innovative?
 
@@ -83,7 +84,7 @@ The game includes proper turn management, direction changes, color selection for
 - **Robust Error Handling**: Multi-layered error management with user-friendly messages and automatic retry mechanisms
 - **Performance Optimized**: Efficient re-rendering with React's concurrent features, optimized component updates, and smart state management
 - **Complete Game Engine**: Sophisticated UNO game engine with full rule validation, turn management, and state serialization
-- **Real-time Multiplayer**: Live game state synchronization with 5-second polling intervals and automatic server connectivity monitoring
+- **Real-time Multiplayer**: Live game state synchronization with 10-second polling intervals and automatic server connectivity monitoring
 
 ## Technology Stack
 
@@ -194,7 +195,7 @@ Be the first player to get rid of all your cards! When you have only one card le
 - **Status Messages**: Clear turn indicators in GameStatus component showing whose turn it is
 - **Waiting State**: All action buttons disabled with gray styling when it's not your turn
 - **Transitions**: Smooth animations between players with turn highlight effects
-- **Real-time Updates**: Game state updates every 5 seconds to keep all players synchronized
+- **Real-time Updates**: Game state updates every 10 seconds to keep all players synchronized
 
 ### 🎴 **Card Types and Game Rules**
 
@@ -523,7 +524,7 @@ src/
 
 - **Complete UNO Game Engine**: Sophisticated game engine with full rule validation, turn management, and state serialization
 - **Express Server Integration**: Comprehensive API endpoints for game management with Redis persistence
-- **Real-time Multiplayer**: Live game state synchronization with 5-second polling intervals
+- **Real-time Multiplayer**: Live game state synchronization with 10-second polling intervals
 - **Game Engine Adapter**: Bridge between frontend game state and backend UNO engine logic
 - **Server Status Monitoring**: Real-time connectivity indicators with automatic retry functionality
 
@@ -628,7 +629,7 @@ This UNO game represents a **complete, production-ready implementation** featuri
 - **Express Server**: Comprehensive API with `/api/*` endpoints
 - **Redis Persistence**: Game state and player session storage
 - **UNO Game Engine**: Complete rule validation and turn management
-- **Real-time Updates**: 5-second polling with optimistic updates
+- **Real-time Updates**: 10-second polling with optimistic updates
 - **Error Handling**: Robust error recovery and user feedback
 
 ### **Game Features**

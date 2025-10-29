@@ -18,7 +18,7 @@ export class CleanupManagerService implements CleanupManager {
 
       for (const key of lobbyDataKeys) {
         try {
-          const lobbyData = await this.redis.hgetall(key);
+          const lobbyData = await this.redis.hGetAll(key);
 
           if (!lobbyData || !lobbyData.id) {
             // Invalid lobby data, clean it up
@@ -63,7 +63,7 @@ export class CleanupManagerService implements CleanupManager {
 
       for (const gameId of allFinishedGameIds) {
         try {
-          const gameData = await this.redis.hgetall(RedisKeys.game(gameId));
+          const gameData = await this.redis.hGetAll(RedisKeys.game(gameId));
 
           if (!gameData || !gameData.id) {
             // Game data missing, clean up references
@@ -105,7 +105,7 @@ export class CleanupManagerService implements CleanupManager {
 
       for (const gameId of activeGameIds) {
         try {
-          const gameData = await this.redis.hgetall(RedisKeys.game(gameId));
+          const gameData = await this.redis.hGetAll(RedisKeys.game(gameId));
 
           if (!gameData || !gameData.id) {
             // Game data missing, remove from active games
@@ -137,7 +137,7 @@ export class CleanupManagerService implements CleanupManager {
               settings: JSON.stringify(gameSession.settings)
             };
 
-            await this.redis.hmset(RedisKeys.game(gameId), serializedGame);
+            await this.redis.hSet(RedisKeys.game(gameId), serializedGame);
 
             // Update status indexes
             await this.redis.srem(RedisKeys.activeGames(), gameId);
@@ -183,7 +183,7 @@ export class CleanupManagerService implements CleanupManager {
     try {
       for (const gameId of gameIds) {
         try {
-          const gameData = await this.redis.hgetall(RedisKeys.game(gameId));
+          const gameData = await this.redis.hGetAll(RedisKeys.game(gameId));
 
           if (!gameData || !gameData.id) {
             continue;
@@ -207,7 +207,7 @@ export class CleanupManagerService implements CleanupManager {
 
             // Store in archive with longer TTL (30 days)
             const archiveKey = `archive:game:${gameId}`;
-            await this.redis.hmset(archiveKey, archiveData);
+            await this.redis.hSet(archiveKey, archiveData);
             await this.redis.expire(archiveKey, 30 * 24 * 3600); // 30 days
 
             // Add to archive index
@@ -331,7 +331,7 @@ export class CleanupManagerService implements CleanupManager {
     try {
       // Get lobby data if subredditName not provided
       if (!subredditName) {
-        const lobbyData = await this.redis.hgetall(RedisKeys.lobby(lobbyId));
+        const lobbyData = await this.redis.hGetAll(RedisKeys.lobby(lobbyId));
         if (lobbyData && lobbyData.subredditName) {
           subredditName = lobbyData.subredditName;
         }
