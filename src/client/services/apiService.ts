@@ -36,22 +36,22 @@ class ApiService {
   private baseUrl = '/api';
   private timeout = 30000; // 30 seconds
   private retryConfig: RetryConfig = {
-    maxRetries: 2, // Reduced from 3 to 2
-    retryDelay: 1000, // 1 second base delay
+    maxRetries: 1, // Reduced to 1 retry to prevent infinite loops
+    retryDelay: 2000, // 2 second base delay
     retryCondition: (error: Error, attempt: number) => {
-      // Retry on network errors or 5xx server errors, but be more selective
-      const isNetworkError = error.message.includes('fetch') || error.message.includes('network');
+      // Only retry on specific server errors, not on fetch failures
       const isServerError = error.message.includes('HTTP 5');
       const isTimeoutError = error.message.includes('timeout') || error.message.includes('aborted');
 
-      // Don't retry on "failed to fetch" if it's likely a server not running issue
+      // Never retry on "failed to fetch" - this usually means server is not running
       const isFailedToFetch = error.message.toLowerCase().includes('failed to fetch');
-      if (isFailedToFetch && attempt >= 2) {
-        console.log(`Not retrying "failed to fetch" after ${attempt} attempts - server likely not running`);
+      if (isFailedToFetch) {
+        console.log(`Not retrying "failed to fetch" - server likely not running`);
         return false;
       }
 
-      const shouldRetry = (isNetworkError || isServerError || isTimeoutError) && attempt < this.retryConfig.maxRetries;
+      // Only retry on server errors and timeouts, not network errors
+      const shouldRetry = (isServerError || isTimeoutError) && attempt < this.retryConfig.maxRetries;
 
       console.log(`Retry condition check - attempt ${attempt}, error: ${error.message}, shouldRetry: ${shouldRetry}`);
       return shouldRetry;
@@ -340,16 +340,21 @@ class ApiService {
     try {
       // Temporarily disable retries for connection test
       const originalMaxRetries = this.retryConfig.maxRetries;
+      const originalTimeout = this.timeout;
+
       this.retryConfig.maxRetries = 0;
+      this.timeout = 5000; // 5 second timeout for connection test
 
       await this.healthCheck();
 
-      // Restore original retry config
+      // Restore original config
       this.retryConfig.maxRetries = originalMaxRetries;
+      this.timeout = originalTimeout;
       return true;
     } catch (error) {
-      // Restore original retry config
+      // Restore original config
       this.retryConfig.maxRetries = 2;
+      this.timeout = 30000;
       console.error('Server connection test failed:', error);
       return false;
     }

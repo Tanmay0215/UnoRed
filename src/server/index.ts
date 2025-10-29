@@ -37,7 +37,7 @@ import { LobbySettings } from '../shared/types/lobby';
 // Development helper functions
 async function getCurrentUsername(): Promise<string> {
   let username = await reddit.getCurrentUsername();
-  
+
   if (!username) {
     // Development fallback when Reddit context is not available
     const isDevelopment = process.env.NODE_ENV !== 'production';
@@ -48,13 +48,13 @@ async function getCurrentUsername(): Promise<string> {
       throw new GameError(ErrorCodes.UNAUTHORIZED, 'User not authenticated', 401);
     }
   }
-  
+
   return username;
 }
 
 function getSubredditName(): string {
   let { subredditName } = context;
-  
+
   if (!subredditName) {
     // Development fallback when Reddit context is not available
     const isDevelopment = process.env.NODE_ENV !== 'production';
@@ -65,7 +65,7 @@ function getSubredditName(): string {
       throw new GameError(ErrorCodes.INVALID_INPUT, 'Subreddit context is required', 400);
     }
   }
-  
+
   return subredditName;
 }
 
@@ -122,7 +122,7 @@ const startBackgroundMaintenance = () => {
   maintenanceInterval = setInterval(async () => {
     try {
       const cleanupManager = serviceFactory.getCleanupManager();
-      
+
       console.log('Running scheduled maintenance...');
       const result = await cleanupManager.performScheduledMaintenance();
       console.log('Scheduled maintenance completed:', result);

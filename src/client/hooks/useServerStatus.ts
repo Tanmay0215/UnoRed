@@ -20,8 +20,8 @@ export function useServerStatus() {
         // Check server status on mount
         checkServerStatus();
 
-        // Check server status every 30 seconds
-        const interval = setInterval(checkServerStatus, 30000);
+        // Check server status every 2 minutes (further reduced frequency)
+        const interval = setInterval(checkServerStatus, 120000);
 
         return () => clearInterval(interval);
     }, []);

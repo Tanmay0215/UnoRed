@@ -14,8 +14,10 @@ import {
 class GameApiService {
   private pollingIntervals: Map<string, NodeJS.Timeout> = new Map();
   private gameStateCache: Map<string, { state: UnoGameState; timestamp: number }> = new Map();
-  private readonly CACHE_TTL = 5000; // 5 seconds cache TTL
-  private readonly POLLING_INTERVAL = 2000; // 2 seconds polling interval
+  private pollingErrors: Map<string, number> = new Map(); // Track consecutive errors per game
+  private readonly CACHE_TTL = 15000; // 15 seconds cache TTL
+  private readonly POLLING_INTERVAL = 10000; // 10 seconds polling interval (further reduced frequency)
+  private readonly MAX_POLLING_ERRORS = 2; // Stop polling after 2 consecutive errors
 
   /**
    * Start polling for game state updates
@@ -31,7 +33,10 @@ class GameApiService {
     const pollGameState = async () => {
       try {
         const response = await apiService.getGameState(gameId);
-        
+
+        // Reset error count on success
+        this.pollingErrors.delete(gameId);
+
         // Update cache
         this.gameStateCache.set(gameId, {
           state: response.gameState,
@@ -42,6 +47,21 @@ class GameApiService {
         onUpdate(response.gameState, response.playerHand);
       } catch (error) {
         console.error(`Error polling game state for ${gameId}:`, error);
+
+        // Track consecutive errors
+        const errorCount = (this.pollingErrors.get(gameId) || 0) + 1;
+        this.pollingErrors.set(gameId, errorCount);
+
+        // Stop polling after too many consecutive errors
+        if (errorCount >= this.MAX_POLLING_ERRORS) {
+          console.warn(`Stopping polling for game ${gameId} after ${errorCount} consecutive errors`);
+          this.stopGameStatePolling(gameId);
+          if (onError) {
+            onError(new Error(`Polling stopped after ${errorCount} consecutive errors`));
+          }
+          return;
+        }
+
         if (onError) {
           onError(error instanceof Error ? error : new Error('Unknown polling error'));
         }
@@ -109,7 +129,7 @@ class GameApiService {
 
     // Fetch from API
     const response = await apiService.getGameState(gameId);
-    
+
     // Update cache
     this.gameStateCache.set(gameId, {
       state: response.gameState,
@@ -124,7 +144,7 @@ class GameApiService {
    */
   async getMultipleGameStates(gameIds: string[]): Promise<Map<string, UnoGameState>> {
     const results = new Map<string, UnoGameState>();
-    
+
     // Use Promise.allSettled to handle partial failures
     const promises = gameIds.map(async (gameId) => {
       try {
@@ -137,7 +157,7 @@ class GameApiService {
     });
 
     const settled = await Promise.allSettled(promises);
-    
+
     settled.forEach((result) => {
       if (result.status === 'fulfilled' && result.value.gameState) {
         results.set(result.value.gameId, result.value.gameState);
@@ -157,7 +177,7 @@ class GameApiService {
       // Force refresh by clearing any relevant caches
       // This is a placeholder for future cache implementation
     }
-    
+
     return apiService.getAvailableGames();
   }
 
@@ -178,7 +198,7 @@ class GameApiService {
 
     // Fetch from API
     const profile = await apiService.getUserProfile();
-    
+
     // Update cache
     this.userProfileCache = {
       profile,
@@ -212,7 +232,7 @@ class GameApiService {
     try {
       // Make the actual API call
       const response = await apiService.playCard(gameId, card, selectedColor);
-      
+
       // Update cache with real response
       this.gameStateCache.set(gameId, {
         state: response.gameState,
@@ -249,7 +269,7 @@ class GameApiService {
     try {
       // Make the actual API call
       const response = await apiService.drawCard(gameId);
-      
+
       // Update cache with real response
       this.gameStateCache.set(gameId, {
         state: response.gameState,

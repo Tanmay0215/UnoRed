@@ -16,29 +16,65 @@ export function useGameApi() {
   const { state, dispatch } = useGame();
   const currentGameIdRef = useRef<string | null>(null);
 
-  // Initialize user profile on mount
+  // Initialize user profile on mount (with retry limit)
   useEffect(() => {
+    let retryCount = 0;
+    const maxRetries = 2;
+    let isMounted = true;
+
     const initializeUser = async () => {
+      if (!isMounted) return;
+
       try {
         console.log('Initializing user profile...');
         dispatch(gameActions.setLoading(true));
+
+        // Test connectivity first
+        const isConnected = await apiService.testConnection();
+        if (!isConnected) {
+          throw new Error('Server not available');
+        }
+
         const userProfile = await gameApiService.getUserProfile();
         console.log('User profile loaded:', userProfile);
-        dispatch(gameActions.setCurrentUser(userProfile.user));
+
+        if (isMounted) {
+          dispatch(gameActions.setCurrentUser(userProfile.user));
+          retryCount = 0; // Reset on success
+        }
       } catch (error) {
+        if (!isMounted) return;
+
         console.error('Failed to load user profile:', error);
-        console.error('Error details:', error);
-        dispatch(gameActions.setError('Failed to load user profile'));
+        retryCount++;
+
+        if (retryCount >= maxRetries) {
+          console.warn('Max retries reached for user profile initialization');
+          dispatch(gameActions.setError('Cannot connect to server. Please check if the development server is running.'));
+        } else {
+          // Retry after a delay
+          setTimeout(() => {
+            if (isMounted && !state.currentUser) {
+              initializeUser();
+            }
+          }, 5000);
+        }
       } finally {
-        dispatch(gameActions.setLoading(false));
+        if (isMounted) {
+          dispatch(gameActions.setLoading(false));
+        }
       }
     };
 
-    if (!state.currentUser) {
+    if (!state.currentUser && retryCount < maxRetries) {
       console.log('No current user, initializing...');
       initializeUser();
     }
-  }, [state.currentUser, dispatch]);
+
+    return () => {
+      isMounted = false;
+    };
+  }, []); // Remove state.currentUser dependency to prevent infinite loops
 
   // Setup game state polling when game changes
   useEffect(() => {

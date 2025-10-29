@@ -4,22 +4,22 @@ import { RedisKeys, deserializeGameSession, deserializeLobby } from '../models/R
 import { GameSession } from '../../shared/types/lobby';
 
 export class CleanupManagerService implements CleanupManager {
-  constructor(private redis: any) {}
+  constructor(private redis: any) { }
 
   async cleanupExpiredLobbies(): Promise<number> {
     let cleanedCount = 0;
-    
+
     try {
       // Get all lobby keys
       const lobbyKeys = await this.redis.keys('lobby:*');
-      const lobbyDataKeys = lobbyKeys.filter((key: string) => 
+      const lobbyDataKeys = lobbyKeys.filter((key: string) =>
         !key.includes(':players') && !key.includes(':expires')
       );
 
       for (const key of lobbyDataKeys) {
         try {
           const lobbyData = await this.redis.hgetall(key);
-          
+
           if (!lobbyData || !lobbyData.id) {
             // Invalid lobby data, clean it up
             await this.redis.del(key);
@@ -29,7 +29,7 @@ export class CleanupManagerService implements CleanupManager {
 
           const lobby = deserializeLobby(lobbyData);
           const now = new Date();
-          
+
           // Check if lobby has expired
           if (lobby.expiresAt.getTime() < now.getTime()) {
             await this.deleteLobbyCompletely(lobby.id, lobby.subredditName);
@@ -64,7 +64,7 @@ export class CleanupManagerService implements CleanupManager {
       for (const gameId of allFinishedGameIds) {
         try {
           const gameData = await this.redis.hgetall(RedisKeys.game(gameId));
-          
+
           if (!gameData || !gameData.id) {
             // Game data missing, clean up references
             await this.cleanupGameReferences(gameId);
@@ -73,7 +73,7 @@ export class CleanupManagerService implements CleanupManager {
           }
 
           const gameSession = deserializeGameSession(gameData);
-          
+
           // Check if game is old enough to be cleaned up
           if (gameSession.updatedAt.getTime() < cutoffTime) {
             await this.deleteGameCompletely(gameId, gameSession);
@@ -106,7 +106,7 @@ export class CleanupManagerService implements CleanupManager {
       for (const gameId of activeGameIds) {
         try {
           const gameData = await this.redis.hgetall(RedisKeys.game(gameId));
-          
+
           if (!gameData || !gameData.id) {
             // Game data missing, remove from active games
             await this.redis.srem(RedisKeys.activeGames(), gameId);
@@ -115,15 +115,15 @@ export class CleanupManagerService implements CleanupManager {
           }
 
           const gameSession = deserializeGameSession(gameData);
-          
+
           // Check for abandoned games (active but no recent activity)
-          if (gameSession.status === 'active' && 
-              gameSession.updatedAt.getTime() < cutoffTime) {
-            
+          if (gameSession.status === 'active' &&
+            gameSession.updatedAt.getTime() < cutoffTime) {
+
             // Mark game as cancelled due to abandonment
             gameSession.status = 'cancelled';
             gameSession.updatedAt = new Date();
-            
+
             // Update the game session
             const serializedGame = {
               id: gameSession.id,
@@ -136,19 +136,19 @@ export class CleanupManagerService implements CleanupManager {
               updatedAt: gameSession.updatedAt.toISOString(),
               settings: JSON.stringify(gameSession.settings)
             };
-            
-            await this.redis.hset(RedisKeys.game(gameId), serializedGame);
-            
+
+            await this.redis.hmset(RedisKeys.game(gameId), serializedGame);
+
             // Update status indexes
             await this.redis.srem(RedisKeys.activeGames(), gameId);
             await this.redis.srem(RedisKeys.gamesByStatus('active'), gameId);
             await this.redis.sadd(RedisKeys.gamesByStatus('cancelled'), gameId);
-            
+
             // Clean up player active game references
             for (const player of gameSession.players) {
               await this.redis.del(RedisKeys.playerActiveGame(player));
             }
-            
+
             cleanedCount++;
           }
         } catch (error) {
@@ -184,13 +184,13 @@ export class CleanupManagerService implements CleanupManager {
       for (const gameId of gameIds) {
         try {
           const gameData = await this.redis.hgetall(RedisKeys.game(gameId));
-          
+
           if (!gameData || !gameData.id) {
             continue;
           }
 
           const gameSession = deserializeGameSession(gameData);
-          
+
           // Only archive completed games
           if (gameSession.status === 'completed') {
             // Create archive entry with minimal data
@@ -207,7 +207,7 @@ export class CleanupManagerService implements CleanupManager {
 
             // Store in archive with longer TTL (30 days)
             const archiveKey = `archive:game:${gameId}`;
-            await this.redis.hset(archiveKey, archiveData);
+            await this.redis.hmset(archiveKey, archiveData);
             await this.redis.expire(archiveKey, 30 * 24 * 3600); // 30 days
 
             // Add to archive index
@@ -238,11 +238,11 @@ export class CleanupManagerService implements CleanupManager {
       const lobbiesCleanedUp = await this.cleanupExpiredLobbies();
       const gamesCleanedUp = await this.cleanupCompletedGames(24); // Clean games older than 24 hours
       const sessionsCleanedUp = await this.cleanupAbandonedSessions(2); // Clean sessions older than 2 hours
-      
+
       // Archive completed games before cleaning them up
       const completedGameIds = await this.redis.smembers(RedisKeys.gamesByStatus('completed'));
       const gamesArchived = await this.archiveCompletedGames(completedGameIds);
-      
+
       // Process cleanup queue
       const queueItemsProcessed = await this.processCleanupQueue(50);
 
@@ -275,7 +275,7 @@ export class CleanupManagerService implements CleanupManager {
       };
 
       await this.redis.lpush(RedisKeys.cleanupQueue(), JSON.stringify(queueItem));
-      
+
       // Limit queue size to prevent memory issues
       await this.redis.ltrim(RedisKeys.cleanupQueue(), 0, 999); // Keep only 1000 items
     } catch (error) {
@@ -294,7 +294,7 @@ export class CleanupManagerService implements CleanupManager {
 
         try {
           const queueItem = JSON.parse(item);
-          
+
           switch (queueItem.type) {
             case 'game':
               await this.cleanupGameReferences(queueItem.id);
@@ -308,7 +308,7 @@ export class CleanupManagerService implements CleanupManager {
             default:
               console.warn('Unknown cleanup queue item type:', queueItem.type);
           }
-          
+
           processedCount++;
         } catch (error) {
           console.error('Error processing cleanup queue item:', error);
@@ -318,7 +318,7 @@ export class CleanupManagerService implements CleanupManager {
       if (processedCount > 0) {
         console.log(`Processed ${processedCount} cleanup queue items`);
       }
-      
+
       return processedCount;
     } catch (error) {
       console.error('Error processing cleanup queue:', error);
@@ -404,10 +404,10 @@ export class CleanupManagerService implements CleanupManager {
       const activeGames = await this.redis.scard(RedisKeys.activeGames());
       const queueSize = await this.redis.llen(RedisKeys.cleanupQueue());
       const lastCleanupTimestamp = await this.redis.get(RedisKeys.lastCleanup());
-      
+
       // Count active lobbies
       const lobbyKeys = await this.redis.keys('lobby:*');
-      const activeLobbies = lobbyKeys.filter((key: string) => 
+      const activeLobbies = lobbyKeys.filter((key: string) =>
         !key.includes(':players') && !key.includes(':expires')
       ).length;
 
@@ -431,14 +431,14 @@ export class CleanupManagerService implements CleanupManager {
   async shouldRunMaintenance(intervalHours: number = 6): Promise<boolean> {
     try {
       const lastCleanupTimestamp = await this.redis.get(RedisKeys.lastCleanup());
-      
+
       if (!lastCleanupTimestamp) {
         return true; // Never run before
       }
 
       const lastCleanup = parseInt(lastCleanupTimestamp);
       const intervalMs = intervalHours * 60 * 60 * 1000;
-      
+
       return (Date.now() - lastCleanup) > intervalMs;
     } catch (error) {
       console.error('Error checking maintenance schedule:', error);

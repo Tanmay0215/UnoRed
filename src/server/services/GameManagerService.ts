@@ -34,8 +34,9 @@ export class GameManagerService implements GameManager {
     };
 
     const serializedGame = serializeGameSession(gameSession);
-    await this.redis.hset(RedisKeys.game(gameId), serializedGame);
-    await this.redis.sadd(RedisKeys.activeGames(), gameId);
+    await this.redis.hmset(RedisKeys.game(gameId), serializedGame);
+    // Use hmset to add game to active games hash instead of sadd to set
+    await this.redis.hmset(RedisKeys.activeGames(), { [gameId]: '1' });
 
     return gameSession;
   }
@@ -70,7 +71,7 @@ export class GameManagerService implements GameManager {
       gameSession.events.push(joinEvent);
 
       const serializedGame = serializeGameSession(gameSession);
-      await this.redis.hset(RedisKeys.game(gameId), serializedGame);
+      await this.redis.hmset(RedisKeys.game(gameId), serializedGame);
 
       // Notify about player joining
       if (this.notificationManager) {
@@ -178,7 +179,7 @@ export class GameManagerService implements GameManager {
 
     gameSession.updatedAt = new Date();
     const serializedGame = serializeGameSession(gameSession);
-    await this.redis.hset(RedisKeys.game(gameId), serializedGame);
+    await this.redis.hmset(RedisKeys.game(gameId), serializedGame);
 
     const updatedGameState = transformGameSessionToState(gameSession);
 
@@ -347,8 +348,9 @@ export class GameManagerService implements GameManager {
     gameSession.events.push(endEvent);
 
     const serializedGame = serializeGameSession(gameSession);
-    await this.redis.hset(RedisKeys.game(gameId), serializedGame);
-    await this.redis.srem(RedisKeys.activeGames(), gameId);
+    await this.redis.hmset(RedisKeys.game(gameId), serializedGame);
+    // Use hdel to remove game from active games hash instead of srem from set
+    await this.redis.hdel(RedisKeys.activeGames(), gameId);
 
     const result: GameResult = {
       gameId,
@@ -466,8 +468,9 @@ export class GameManagerService implements GameManager {
     }
 
     const serializedGame = serializeGameSession(gameSession);
-    await this.redis.hset(RedisKeys.game(lobbyId), serializedGame);
-    await this.redis.sadd(RedisKeys.activeGames(), lobbyId);
+    await this.redis.hmset(RedisKeys.game(lobbyId), serializedGame);
+    // Use hmset to add game to active games hash instead of sadd to set
+    await this.redis.hmset(RedisKeys.activeGames(), { [lobbyId]: '1' });
 
     // Notify about game start
     if (this.notificationManager) {
@@ -534,7 +537,7 @@ export class GameManagerService implements GameManager {
           gameSession.events.push(disconnectEvent);
 
           const serializedGame = serializeGameSession(gameSession);
-          await this.redis.hset(RedisKeys.game(gameId), serializedGame);
+          await this.redis.hmset(RedisKeys.game(gameId), serializedGame);
 
           // Clean up player's hand and session
           await this.redis.del(RedisKeys.playerHand(gameId, username));

@@ -24,16 +24,19 @@ export const LobbyScreen: React.FC = () => {
   // Load available games on component mount
   useEffect(() => {
     loadAvailableGames();
-  }, [loadAvailableGames]);
+  }, []); // Remove loadAvailableGames dependency to prevent infinite loops
 
-  // Auto-refresh games every 30 seconds
+  // Auto-refresh games every 60 seconds (reduced frequency)
   useEffect(() => {
     const interval = setInterval(() => {
-      loadAvailableGames(true);
-    }, 30000);
+      // Only refresh if server is online
+      if (isServerOnline) {
+        loadAvailableGames(true);
+      }
+    }, 60000);
 
     return () => clearInterval(interval);
-  }, [loadAvailableGames]);
+  }, [isServerOnline]); // Remove loadAvailableGames dependency to prevent infinite loops
 
   // Handle creating a new game
   const handleCreateGame = async (settings: GameSettings) => {

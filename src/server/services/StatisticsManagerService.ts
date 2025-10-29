@@ -5,14 +5,14 @@ import { PlayerStats, LeaderboardEntry, Achievement } from '../../shared/types/s
 import { RedisKeys, serializePlayerStats, deserializePlayerStats } from '../models/RedisModels';
 
 export class StatisticsManagerService implements StatisticsManager {
-  constructor(private redis: any) {}
+  constructor(private redis: any) { }
 
   async updatePlayerStats(username: string, gameResult: PlayerGameResult): Promise<void> {
     const statsKey = RedisKeys.playerStats(username);
     const existingData = await this.redis.hgetall(statsKey);
-    
+
     let stats: PlayerStats;
-    
+
     if (existingData && existingData.username) {
       stats = deserializePlayerStats(existingData);
     } else {
@@ -53,7 +53,7 @@ export class StatisticsManagerService implements StatisticsManager {
 
     // Save updated stats
     const serializedStats = serializePlayerStats(stats);
-    await this.redis.hset(statsKey, serializedStats);
+    await this.redis.hmset(statsKey, serializedStats);
 
     // Update leaderboard
     await this.updateLeaderboard(username, stats);
@@ -61,7 +61,7 @@ export class StatisticsManagerService implements StatisticsManager {
 
   async getPlayerStats(username: string): Promise<PlayerStats> {
     const statsData = await this.redis.hgetall(RedisKeys.playerStats(username));
-    
+
     if (!statsData || !statsData.username) {
       // Return default stats for new player
       return {
@@ -85,7 +85,7 @@ export class StatisticsManagerService implements StatisticsManager {
   async getLeaderboard(subredditName: string, limit: number = 10): Promise<LeaderboardEntry[]> {
     const leaderboardKey = RedisKeys.leaderboard(subredditName);
     const leaderboardData = await this.redis.get(leaderboardKey);
-    
+
     if (!leaderboardData) {
       return [];
     }
@@ -97,7 +97,7 @@ export class StatisticsManagerService implements StatisticsManager {
   async recordAchievement(username: string, achievement: Achievement): Promise<void> {
     const achievementsKey = RedisKeys.playerAchievements(username);
     const existingAchievements = await this.redis.get(achievementsKey);
-    
+
     let achievements: Achievement[] = [];
     if (existingAchievements) {
       achievements = JSON.parse(existingAchievements);
@@ -114,7 +114,7 @@ export class StatisticsManagerService implements StatisticsManager {
       if (!stats.achievements.includes(achievement.id)) {
         stats.achievements.push(achievement.id);
         const serializedStats = serializePlayerStats(stats);
-        await this.redis.hset(RedisKeys.playerStats(username), serializedStats);
+        await this.redis.hmset(RedisKeys.playerStats(username), serializedStats);
       }
     }
   }
@@ -122,7 +122,7 @@ export class StatisticsManagerService implements StatisticsManager {
   async getPlayerAchievements(username: string): Promise<Achievement[]> {
     const achievementsKey = RedisKeys.playerAchievements(username);
     const achievementsData = await this.redis.get(achievementsKey);
-    
+
     if (!achievementsData) {
       return [];
     }
@@ -135,7 +135,7 @@ export class StatisticsManagerService implements StatisticsManager {
     // In a real implementation, this would be subreddit-specific
     const leaderboardKey = RedisKeys.leaderboard('global');
     const leaderboardData = await this.redis.get(leaderboardKey);
-    
+
     let leaderboard: LeaderboardEntry[] = [];
     if (leaderboardData) {
       leaderboard = JSON.parse(leaderboardData);
