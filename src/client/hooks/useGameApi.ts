@@ -15,38 +15,87 @@ import {
 export function useGameApi() {
   const { state, dispatch } = useGame();
   const currentGameIdRef = useRef<string | null>(null);
+  const lastApiCallRef = useRef<number>(0);
+  const MIN_API_INTERVAL = 1000; // Minimum 1 second between API calls
 
-  // Initialize user profile on mount
+  // Initialize user profile on mount (with retry limit)
+  const hasInitialized = useRef(false);
+
+  // Debounce function to prevent rapid API calls
+  const canMakeApiCall = () => {
+    const now = Date.now();
+    if (now - lastApiCallRef.current < MIN_API_INTERVAL) {
+      console.log('API call throttled - too soon after last call');
+      return false;
+    }
+    lastApiCallRef.current = now;
+    return true;
+  };
+
   useEffect(() => {
+    if (hasInitialized.current || state.currentUser) return;
+
+    let retryCount = 0;
+    const maxRetries = 2;
+    let isMounted = true;
+
     const initializeUser = async () => {
+      if (!isMounted || hasInitialized.current) return;
+
+      hasInitialized.current = true;
+
       try {
+        console.log('Initializing user profile...');
         dispatch(gameActions.setLoading(true));
+
         const userProfile = await gameApiService.getUserProfile();
-        dispatch(gameActions.setCurrentUser(userProfile.user));
+        console.log('User profile loaded:', userProfile);
+
+        if (isMounted) {
+          dispatch(gameActions.setCurrentUser(userProfile.user));
+          retryCount = 0;
+        }
       } catch (error) {
+        if (!isMounted) return;
+
         console.error('Failed to load user profile:', error);
-        dispatch(gameActions.setError('Failed to load user profile'));
+        retryCount++;
+
+        if (retryCount >= maxRetries) {
+          console.warn('Max retries reached for user profile initialization');
+          dispatch(gameActions.setError('Cannot connect to server. Please check if the development server is running.'));
+        } else {
+          hasInitialized.current = false;
+          setTimeout(() => {
+            if (isMounted && !state.currentUser) {
+              initializeUser();
+            }
+          }, 5000);
+        }
       } finally {
-        dispatch(gameActions.setLoading(false));
+        if (isMounted) {
+          dispatch(gameActions.setLoading(false));
+        }
       }
     };
 
-    if (!state.currentUser) {
-      initializeUser();
-    }
-  }, [state.currentUser, dispatch]);
+    console.log('No current user, initializing...');
+    initializeUser();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Setup game state polling when game changes
   useEffect(() => {
     const gameId = state.gameState?.id;
-    
+
     if (gameId && gameId !== currentGameIdRef.current) {
-      // Stop previous polling
       if (currentGameIdRef.current) {
         gameApiService.stopGameStatePolling(currentGameIdRef.current);
       }
 
-      // Start new polling
       gameApiService.startGameStatePolling(
         gameId,
         (gameState, playerHand) => {
@@ -62,12 +111,10 @@ export function useGameApi() {
 
       currentGameIdRef.current = gameId;
     } else if (!gameId && currentGameIdRef.current) {
-      // Stop polling when leaving game
       gameApiService.stopGameStatePolling(currentGameIdRef.current);
       currentGameIdRef.current = null;
     }
 
-    // Cleanup on unmount
     return () => {
       if (currentGameIdRef.current) {
         gameApiService.stopGameStatePolling(currentGameIdRef.current);
@@ -77,10 +124,15 @@ export function useGameApi() {
 
   // API operation functions
   const loadAvailableGames = useCallback(async (forceRefresh = false) => {
+    if (!forceRefresh && !canMakeApiCall()) {
+      console.log('Skipping loadAvailableGames - too frequent');
+      return;
+    }
+
     try {
       dispatch(gameActions.setLoading(true));
       dispatch(gameActions.setError(null));
-      
+
       const response = await gameApiService.getAvailableGames(forceRefresh);
       dispatch(gameActions.setAvailableGames(response.games));
     } catch (error) {
@@ -96,34 +148,53 @@ export function useGameApi() {
     try {
       dispatch(gameActions.setLoading(true));
       dispatch(gameActions.setError(null));
-      
+
+      console.log('Creating game...');
       const response = await apiService.createGame(settings);
-      
+
       // Refresh available games to show the new game
-      await loadAvailableGames(true);
-      
+      try {
+        const gamesResponse = await gameApiService.getAvailableGames(true);
+        dispatch(gameActions.setAvailableGames(gamesResponse.games));
+      } catch (refreshError) {
+        console.warn('Failed to refresh games after creation:', refreshError);
+      }
+
       return response;
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to create game';
+      let errorMessage = error instanceof Error ? error.message : 'Failed to create game';
+
+      if (errorMessage.includes('failed to fetch') || errorMessage.includes('fetch')) {
+        errorMessage = 'Cannot connect to server. Please make sure the development server is running with "npm run dev".';
+      }
+
       dispatch(gameActions.setError(errorMessage));
       console.error('Failed to create game:', error);
       throw error;
     } finally {
       dispatch(gameActions.setLoading(false));
     }
-  }, [dispatch, loadAvailableGames]);
+  }, [dispatch]);
 
   const joinGame = useCallback(async (gameId: string) => {
     try {
       dispatch(gameActions.setLoading(true));
       dispatch(gameActions.setError(null));
-      
+
       const response = await apiService.joinGame(gameId);
-      
-      // Update game state and switch to game screen
+
+      // Don't switch to game screen yet - stay in lobby until host starts
+      // Just update the game state to track we're in this lobby
       dispatch(gameActions.setGameState(response.gameState));
-      dispatch(gameActions.setCurrentScreen('game'));
       
+      // Refresh available games to show updated player list
+      try {
+        const gamesResponse = await gameApiService.getAvailableGames(true);
+        dispatch(gameActions.setAvailableGames(gamesResponse.games));
+      } catch (refreshError) {
+        console.warn('Failed to refresh games after joining:', refreshError);
+      }
+
       return response;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to join game';
@@ -139,15 +210,20 @@ export function useGameApi() {
     try {
       dispatch(gameActions.setLoading(true));
       dispatch(gameActions.setError(null));
-      
+
       await apiService.leaveGame(gameId);
-      
+
       // Reset game state and return to lobby
       dispatch(gameActions.resetGameState());
       dispatch(gameActions.setCurrentScreen('lobby'));
-      
+
       // Refresh available games
-      await loadAvailableGames(true);
+      try {
+        const gamesResponse = await gameApiService.getAvailableGames(true);
+        dispatch(gameActions.setAvailableGames(gamesResponse.games));
+      } catch (refreshError) {
+        console.warn('Failed to refresh games after leaving:', refreshError);
+      }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to leave game';
       dispatch(gameActions.setError(errorMessage));
@@ -155,21 +231,27 @@ export function useGameApi() {
     } finally {
       dispatch(gameActions.setLoading(false));
     }
-  }, [dispatch, loadAvailableGames]);
+  }, [dispatch]);
 
   const startGame = useCallback(async (gameId: string) => {
     try {
       dispatch(gameActions.setLoading(true));
       dispatch(gameActions.setError(null));
-      
+
+      console.log('Starting game...');
       const response = await apiService.startGame(gameId);
-      
+
       // Update game state
       dispatch(gameActions.setGameState(response.gameState));
-      
+
       return response;
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to start game';
+      let errorMessage = error instanceof Error ? error.message : 'Failed to start game';
+
+      if (errorMessage.includes('failed to fetch') || errorMessage.includes('fetch')) {
+        errorMessage = 'Cannot connect to server. Please make sure the development server is running with "npm run dev".';
+      }
+
       dispatch(gameActions.setError(errorMessage));
       console.error('Failed to start game:', error);
       throw error;
@@ -185,10 +267,8 @@ export function useGameApi() {
 
     try {
       dispatch(gameActions.setError(null));
-      
-      // Optimistic update function
+
       const optimisticUpdate = (gameState: UnoGameState): UnoGameState => {
-        // Simple optimistic update - remove card from discard pile preview
         return {
           ...gameState,
           discardPile: [card, ...gameState.discardPile],
@@ -202,12 +282,11 @@ export function useGameApi() {
         selectedColor as UnoColor,
         optimisticUpdate
       );
-      
-      // Update state with server response
+
       dispatch(gameActions.setGameState(response.gameState));
       dispatch(gameActions.setPlayerHand(response.playerHand));
       dispatch(gameActions.setSelectedCard(null));
-      
+
       return response;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to play card';
@@ -224,8 +303,7 @@ export function useGameApi() {
 
     try {
       dispatch(gameActions.setError(null));
-      
-      // Optimistic update function
+
       const optimisticUpdate = (gameState: UnoGameState): UnoGameState => {
         return {
           ...gameState,
@@ -237,11 +315,10 @@ export function useGameApi() {
         state.gameState.id,
         optimisticUpdate
       );
-      
-      // Update state with server response
+
       dispatch(gameActions.setGameState(response.gameState));
       dispatch(gameActions.setPlayerHand(response.playerHand));
-      
+
       return response;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to draw card';
@@ -258,13 +335,12 @@ export function useGameApi() {
 
     try {
       dispatch(gameActions.setError(null));
-      
+
       const response = await apiService.callUno(state.gameState.id);
-      
-      // Update state with server response
+
       dispatch(gameActions.setGameState(response.gameState));
       dispatch(gameActions.setShowUnoButton(false));
-      
+
       return response;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to call UNO';
@@ -282,7 +358,7 @@ export function useGameApi() {
     try {
       const response = await gameApiService.getGameState(state.gameState.id, false);
       dispatch(gameActions.setGameState(response.gameState));
-      
+
       if (response.playerHand) {
         dispatch(gameActions.setPlayerHand(response.playerHand));
       }
@@ -297,20 +373,20 @@ export function useGameApi() {
     // State
     isLoading: state.isLoading,
     error: state.error,
-    
+
     // Game management
     loadAvailableGames,
     createGame,
     joinGame,
     leaveGame,
     startGame,
-    
+
     // Game actions
     playCard,
     drawCard,
     callUno,
     refreshGameState,
-    
+
     // Utility
     clearError: useCallback(() => dispatch(gameActions.setError(null)), [dispatch]),
   };
